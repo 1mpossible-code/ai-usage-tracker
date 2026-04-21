@@ -29,6 +29,13 @@ final class SettingsStore: ObservableObject {
         var id: String { rawValue }
     }
 
+    enum MenuBarTextStyle: String, CaseIterable, Codable, Identifiable {
+        case minimal
+        case short
+        case full
+
+        var id: String { rawValue }
+    }
 
     private enum Keys {
         static let launchAtLogin = "settings.launchAtLogin"
@@ -41,6 +48,7 @@ final class SettingsStore: ObservableObject {
         static let providersShownInSummary = "settings.providersShownInSummary"
         static let providerOrder = "settings.providerOrder"
         static let debugLoggingEnabled = "settings.debugLoggingEnabled"
+        static let menuBarTextStyle = "settings.menuBarTextStyle"
     }
 
     private let defaults: UserDefaults
@@ -85,6 +93,10 @@ final class SettingsStore: ObservableObject {
         didSet { defaults.set(debugLoggingEnabled, forKey: Keys.debugLoggingEnabled) }
     }
 
+    @Published var menuBarTextStyle: MenuBarTextStyle {
+        didSet { defaults.set(menuBarTextStyle.rawValue, forKey: Keys.menuBarTextStyle) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
 
@@ -98,6 +110,7 @@ final class SettingsStore: ObservableObject {
         providersShownInSummary = Self.decodeProviderList(defaults.array(forKey: Keys.providersShownInSummary)) ?? ProviderID.allCases
         providerOrder = Self.decodeProviderList(defaults.array(forKey: Keys.providerOrder)) ?? ProviderID.allCases
         debugLoggingEnabled = defaults.object(forKey: Keys.debugLoggingEnabled) as? Bool ?? false
+        menuBarTextStyle = MenuBarTextStyle(rawValue: defaults.string(forKey: Keys.menuBarTextStyle) ?? "") ?? .short
 
         normalizeProviderCollections()
     }

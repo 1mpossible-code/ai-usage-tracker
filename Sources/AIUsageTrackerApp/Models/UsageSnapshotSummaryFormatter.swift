@@ -57,9 +57,17 @@ struct UsageSnapshotSummaryFormatter {
         return includeProviderName ? "\(snapshot.provider.displayName) \(presentation.text)" : presentation.text
     }
 
+    static func minimalMenuBarText(for snapshot: UsageSnapshot) -> String? {
+        summaryPresentation(for: snapshot, style: .compactMenuBar)?.text
+    }
+
     static func compactMenuBarText(for snapshot: UsageSnapshot) -> String? {
         guard let presentation = summaryPresentation(for: snapshot, style: .compactMenuBar) else { return nil }
         return "\(snapshot.provider.compactLabel) \(presentation.text)"
+    }
+
+    static func fullMenuBarText(for snapshot: UsageSnapshot) -> String? {
+        menuBarText(for: snapshot, includeProviderName: true)
     }
 
     static func providerSummaryText(for snapshot: UsageSnapshot) -> String? {

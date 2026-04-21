@@ -125,7 +125,7 @@ final class AppState: ObservableObject {
 
         let summary = providers.map { provider -> String in
             let snapshot = snapshotForMenuBarProvider(provider)
-            return compactSummaryText(for: snapshot)
+            return menuBarText(for: snapshot)
         }
 
         return summary.joined(separator: " · ")
@@ -188,11 +188,15 @@ final class AppState: ObservableObject {
         usageStore.snapshot(for: provider) ?? usageStore.placeholderSnapshot(for: provider)
     }
 
-    private func compactSummaryText(for snapshot: UsageSnapshot) -> String {
-        if let text = UsageSnapshotSummaryFormatter.compactMenuBarText(for: snapshot) {
-            return text
+    private func menuBarText(for snapshot: UsageSnapshot) -> String {
+        switch settings.menuBarTextStyle {
+        case .minimal:
+            return UsageSnapshotSummaryFormatter.minimalMenuBarText(for: snapshot) ?? "--"
+        case .short:
+            return UsageSnapshotSummaryFormatter.compactMenuBarText(for: snapshot) ?? "\(snapshot.provider.compactLabel) --"
+        case .full:
+            return UsageSnapshotSummaryFormatter.fullMenuBarText(for: snapshot) ?? "\(snapshot.provider.displayName) --"
         }
-        return "\(snapshot.provider.compactLabel) --"
     }
 
     private func syncSelectedProviderWithSettings() {

@@ -6,14 +6,19 @@ struct MenuBarSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Text("The menu bar now always shows the enabled summary providers in a fixed order: Codex · Copilot · Cursor.")
-                    .foregroundStyle(.secondary)
-
-                Text("Use the Providers tab to decide which ones are enabled and which ones appear in the menu bar summary.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Picker("Text style", selection: binding(
+                    get: { appState.settings.menuBarTextStyle },
+                    set: { appState.settings.menuBarTextStyle = $0 }
+                )) {
+                    Text("Minimal").tag(SettingsStore.MenuBarTextStyle.minimal)
+                    Text("Short").tag(SettingsStore.MenuBarTextStyle.short)
+                    Text("Full").tag(SettingsStore.MenuBarTextStyle.full)
+                }
+                .pickerStyle(.segmented)
             } header: {
-                Text("Behavior")
+                Text("Menu Bar Text")
+            } footer: {
+                Text(styleDescription)
             }
 
             Section {
@@ -23,23 +28,40 @@ struct MenuBarSettingsView: View {
                         .multilineTextAlignment(.trailing)
                 }
 
-                LabeledContent("Summary order") {
-                    Text(summaryOrderText)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.trailing)
+                LabeledContent("Examples") {
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text("Minimal: 42 · 180/500 · 74")
+                        Text("Short: Cdx 42 · Cop 180/500 · Cur 74")
+                        Text("Full: Codex 42% · Copilot 180/500 · Cursor 74%")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.trailing)
                 }
             } header: {
                 Text("Preview")
             } footer: {
-                Text("Values are shown as Codex first, then Copilot, then Cursor, separated by dots.")
+                Text("The menu bar always follows enabled provider order: Codex · Copilot · Cursor.")
             }
         }
         .formStyle(.grouped)
     }
 
-    private var summaryOrderText: String {
-        let providers = appState.settings.orderedSummaryProviders()
-        guard !providers.isEmpty else { return "None" }
-        return providers.map(\.displayName).joined(separator: " · ")
+    private var styleDescription: String {
+        switch appState.settings.menuBarTextStyle {
+        case .minimal:
+            return "Only values are shown. Best when you want the smallest possible menu bar footprint."
+        case .short:
+            return "Shows short provider labels plus values. This is the default and usually the best balance."
+        case .full:
+            return "Shows full provider names and values. Best when you want maximum clarity."
+        }
+    }
+
+    private func binding<Value>(
+        get: @escaping @MainActor @Sendable () -> Value,
+        set: @escaping @MainActor @Sendable (Value) -> Void
+    ) -> Binding<Value> {
+        Binding(get: get, set: set)
     }
 }
