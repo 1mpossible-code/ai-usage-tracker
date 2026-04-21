@@ -110,7 +110,7 @@ struct UsageSnapshotSummaryFormatter {
             return codexValueText(metric: metric, style: style)
         case .copilotPremiumRequests:
             return copilotValueText(metric: metric, style: style)
-        case .cursorIncludedUsage:
+        case .cursorTotalUsage:
             return cursorValueText(metric: metric, style: style)
         }
     }
@@ -122,7 +122,7 @@ struct UsageSnapshotSummaryFormatter {
         case .copilot:
             return .copilotPremiumRequests
         case .cursor:
-            return .cursorIncludedUsage
+            return .cursorTotalUsage
         }
     }
 
@@ -158,9 +158,6 @@ struct UsageSnapshotSummaryFormatter {
     }
 
     private static func cursorValueText(metric: UsageMetric, style: Style) -> String? {
-        if let budget = compactCurrencyBudget(from: metric.detailText) {
-            return budget
-        }
         if let fraction = compactFraction(from: metric.detailText) {
             switch style {
             case .metricRow, .compactMenuBar:
@@ -210,19 +207,4 @@ struct UsageSnapshotSummaryFormatter {
         return "\(detail[firstRange])/\(detail[secondRange])"
     }
 
-    static func compactCurrencyBudget(from detail: String?) -> String? {
-        guard let detail else { return nil }
-        let pattern = #"\$([0-9]+(?:\.[0-9]{1,2})?)\s+of\s+\$([0-9]+(?:\.[0-9]{1,2})?)"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
-        let range = NSRange(detail.startIndex..., in: detail)
-        guard let match = regex.firstMatch(in: detail, range: range),
-              let usedRange = Range(match.range(at: 1), in: detail),
-              let totalRange = Range(match.range(at: 2), in: detail) else {
-            return nil
-        }
-
-        let used = String(detail[usedRange])
-        let total = String(detail[totalRange])
-        return "$\(used)/$\(total)"
-    }
 }

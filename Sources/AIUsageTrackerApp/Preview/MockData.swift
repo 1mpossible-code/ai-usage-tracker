@@ -110,21 +110,31 @@ enum MockData {
             status: .available,
             metrics: [
                 UsageMetric(
-                    id: "monthly-spend",
-                    title: "Included Usage Budget",
-                    usedPercent: 32,
-                    remainingPercent: 68,
-                    detailText: "$13.40 of $42.00 included usage consumed",
+                    id: "cursor-total",
+                    title: "Total",
+                    usedPercent: 26,
+                    remainingPercent: 74,
+                    detailText: "26% used",
                     resetAt: cycleReset,
                     summaryPriority: 0
                 ),
                 UsageMetric(
-                    id: "monthly-fast-requests",
-                    title: "Fast Requests Remaining",
-                    usedPercent: 27,
-                    remainingPercent: 73,
-                    detailText: "548 of 750 fast requests left this cycle",
-                    resetAt: cycleReset
+                    id: "cursor-auto",
+                    title: "Auto",
+                    usedPercent: 12,
+                    remainingPercent: 88,
+                    detailText: "12% used",
+                    resetAt: cycleReset,
+                    summaryPriority: 1
+                ),
+                UsageMetric(
+                    id: "cursor-api",
+                    title: "API",
+                    usedPercent: 52,
+                    remainingPercent: 48,
+                    detailText: "52% used",
+                    resetAt: cycleReset,
+                    summaryPriority: 2
                 )
             ],
             lastUpdated: refreshedAt.addingTimeInterval(-30),

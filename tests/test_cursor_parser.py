@@ -75,6 +75,7 @@ class CursorParserTests(unittest.TestCase):
                     "includedSpend": 2000,
                     "limit": 2000,
                     "totalPercentUsed": 25.8444444444,
+                    "autoPercentUsed": 12.0,
                     "apiPercentUsed": 51.6888888888,
                 },
             },
@@ -82,10 +83,13 @@ class CursorParserTests(unittest.TestCase):
             "usage_legacy": None,
         })
         self.assertEqual(out["status"], "available")
-        included = next(m for m in out["metrics"] if m["id"] == "monthly-spend")
-        self.assertEqual(included["title"], "Included Usage Budget")
-        self.assertEqual(included["detailText"], "$20.00 of $20.00 included usage consumed · resets 2026-05-10T17:08:28Z")
-        self.assertTrue(any(m["title"] == "API Usage" for m in out["metrics"]))
+        metrics = {m["id"]: m for m in out["metrics"]}
+        self.assertEqual(metrics["cursor-total"]["title"], "Total")
+        self.assertEqual(metrics["cursor-auto"]["title"], "Auto")
+        self.assertEqual(metrics["cursor-api"]["title"], "API")
+        self.assertNotIn("$", metrics["cursor-total"]["detailText"] or "")
+        self.assertIn("26% used", metrics["cursor-total"]["detailText"] or "")
+        self.assertIn("52% used", metrics["cursor-api"]["detailText"] or "")
 
     def test_unavailable_when_no_parseable_metrics(self):
         out = parse_cursor_bundle({

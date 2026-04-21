@@ -39,4 +39,16 @@ enum ProviderID: String, CaseIterable, Codable, Identifiable, Sendable {
             "Cur"
         }
     }
+
+    /// SF Symbol for this provider (menu bar, popover headers).
+    var menuBarSystemImageName: String {
+        switch self {
+        case .codex:
+            "terminal"
+        case .copilot:
+            "chevron.left.forwardslash.chevron.right"
+        case .cursor:
+            "cursorarrow.rays"
+        }
+    }
 }

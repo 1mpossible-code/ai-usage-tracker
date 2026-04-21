@@ -220,17 +220,30 @@ private struct CursorScriptMetric: Decodable {
 
     private var summaryPriority: Int? {
         let normalizedID = id.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+
+        switch normalizedID {
+        case "cursor-total":
+            return 0
+        case "cursor-auto":
+            return 1
+        case "cursor-api", "api-usage":
+            return 2
+        case "monthly-spend":
+            return 0
+        default:
+            break
+        }
+
         let normalizedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let normalizedDetail = detailText?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
 
-        if normalizedID == "monthly-spend"
-            || normalizedID.contains("included")
+        if normalizedID.contains("included")
             || normalizedID.contains("spend")
             || normalizedTitle.contains("included usage budget")
             || normalizedTitle.contains("included usage")
             || normalizedTitle.contains("total usage")
             || normalizedDetail.contains("included usage") {
-            return 0
+            return 3
         }
 
         return nil

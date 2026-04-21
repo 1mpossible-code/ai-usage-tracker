@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Foundation
 import SwiftUI
 
@@ -11,6 +12,8 @@ final class AppState: ObservableObject {
     @Published var isPopoverPresented = false
     @Published private(set) var selectedProvider: ProviderID?
 
+    private var cancellables = Set<AnyCancellable>()
+
     init(
         settings: SettingsStore = SettingsStore(),
         usageStore: UsageStore = UsageStore(),
@@ -22,6 +25,19 @@ final class AppState: ObservableObject {
         self.selectedProvider = settings.selectedSummaryProvider.flatMap { provider in
             settings.orderedEnabledProviders().contains(provider) ? provider : nil
         } ?? settings.orderedEnabledProviders().first
+
+        // Nested ObservableObjects do not propagate to this type automatically. Without forwarding,
+        // SwiftUI views that observe only AppState (e.g. MenuBarExtra label) never refresh when
+        // settings or usage data change.
+        settings.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        usageStore.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        refreshCoordinator.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
     }
 
     func start() {
@@ -132,6 +148,39 @@ final class AppState: ObservableObject {
         refreshCoordinator.isRefreshing
             || usageStore.lastRefreshError != nil
             || settings.menuBarDisplayMode.showsMenuBarSummary
+    }
+
+    /// SF Symbol for `MenuBarExtra` — aggregate chart when summarizing multiple providers; otherwise the focused provider.
+    var menuBarStatusItemSymbolName: String {
+        guard shouldUseFocusedProviderMenuBarIcon else {
+            return "chart.bar.xaxis"
+        }
+        let provider = selectedProvider
+            ?? settings.selectedSummaryProvider
+            ?? settings.orderedEnabledProviders().first
+        return provider?.menuBarSystemImageName ?? "chart.bar.xaxis"
+    }
+
+    /// Vary this when anything that affects the status item *structure* changes. `MenuBarExtra` labels can otherwise stay stale on macOS; omit volatile summary text so the item is not torn down every refresh tick.
+    var menuBarStatusItemIdentity: String {
+        [
+            settings.menuBarDisplayMode.rawValue,
+            settings.summaryFormat.rawValue,
+            shouldShowMenuBarLabel ? "1" : "0",
+            menuBarStatusItemSymbolName,
+            selectedProvider?.rawValue ?? "",
+            settings.selectedSummaryProvider?.rawValue ?? "",
+            refreshCoordinator.isRefreshing ? "1" : "0",
+        ].joined(separator: "|")
+    }
+
+    private var shouldUseFocusedProviderMenuBarIcon: Bool {
+        switch settings.menuBarDisplayMode {
+        case .selectedProviderOnly, .iconOnly, .detailsOnClick:
+            return true
+        case .iconAndSummary:
+            return settings.summaryFormat == .selectedProvider
+        }
     }
 
     var statusMessage: String {

@@ -131,6 +131,7 @@ def _metric_from_dict(path: str, d: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 def _extract_dashboard_period_metrics(current_period: Any) -> List[Dict[str, Any]]:
+    """Build Total / Auto / API rows from Cursor dashboard `planUsage` percentages (no dollar UI)."""
     data = _as_dict(current_period)
     if not data:
         return []
@@ -142,55 +143,30 @@ def _extract_dashboard_period_metrics(current_period: Any) -> List[Dict[str, Any
     reset_at = _to_iso_date(data.get("billingCycleEnd"))
     metrics: List[Dict[str, Any]] = []
 
-    limit = _pick_number(plan_usage, ["limit"])
-    included_spend = _pick_number(plan_usage, ["includedSpend"])
-    total_percent_used = _pick_number(plan_usage, ["totalPercentUsed"])
-    api_percent_used = _pick_number(plan_usage, ["apiPercentUsed"])
-
-    if total_percent_used is not None:
-        used = max(0.0, min(100.0, total_percent_used))
+    def append_percent_metric(metric_id: str, title: str, used_key: str) -> None:
+        raw_used = _pick_number(plan_usage, [used_key])
+        if raw_used is None:
+            return
+        used = max(0.0, min(100.0, raw_used))
         remaining = max(0.0, min(100.0, 100.0 - used))
-
-        included_remaining = None
-        included_detail = []
-        if limit not in (None, 0) and included_spend is not None:
-            included_remaining = max(0.0, limit - included_spend)
-            included_detail.append(
-                f"${included_spend / 100:.2f} of ${limit / 100:.2f} included usage consumed"
-            )
-        elif limit not in (None, 0):
-            included_detail.append(f"${limit / 100:.2f} included usage budget")
-
+        detail_parts = [f"{used:.0f}% used"]
         if reset_at:
-            included_detail.append(f"resets {reset_at}")
-
+            detail_parts.append(f"resets {reset_at}")
         metrics.append({
-            "id": "monthly-spend",
-            "title": "Included Usage Budget",
+            "id": metric_id,
+            "title": title,
             "remainingPercent": remaining,
             "usedPercent": used,
-            "detailText": " · ".join(included_detail) if included_detail else None,
-            "resetAt": reset_at,
-            "remaining": int(included_remaining) if included_remaining is not None else None,
-            "entitlement": int(limit) if limit not in (None, 0) else None,
-        })
-
-    if api_percent_used is not None:
-        api_used = max(0.0, min(100.0, api_percent_used))
-        api_remaining = max(0.0, min(100.0, 100.0 - api_used))
-        detail = [f"API usage"]
-        if reset_at:
-            detail.append(f"resets {reset_at}")
-        metrics.append({
-            "id": "api-usage",
-            "title": "API Usage",
-            "remainingPercent": api_remaining,
-            "usedPercent": api_used,
-            "detailText": " · ".join(detail),
+            "detailText": " · ".join(detail_parts),
             "resetAt": reset_at,
             "remaining": None,
             "entitlement": None,
         })
+
+    # Order: total (included+bonus blend), auto model, API — matches Cursor dashboard fields.
+    append_percent_metric("cursor-total", "Total", "totalPercentUsed")
+    append_percent_metric("cursor-auto", "Auto", "autoPercentUsed")
+    append_percent_metric("cursor-api", "API", "apiPercentUsed")
 
     return metrics
 

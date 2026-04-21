@@ -4,7 +4,7 @@ struct UsageSnapshot: Codable, Identifiable, Sendable {
     enum SummaryMetricKind: Sendable {
         case codexQuota
         case copilotPremiumRequests
-        case cursorIncludedUsage
+        case cursorTotalUsage
         case generic
     }
 

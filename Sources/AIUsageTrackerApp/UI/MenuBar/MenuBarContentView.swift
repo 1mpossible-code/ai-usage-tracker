@@ -72,7 +72,10 @@ struct MenuBarContentView: View {
                     openSettings()
                 } label: {
                     Image(systemName: "gearshape")
+                        .frame(minWidth: 24, minHeight: 24)
+                        .contentShape(Rectangle())
                 }
+                .help("Settings")
                 .keyboardShortcut(",")
 
                 Button {
@@ -264,14 +267,7 @@ struct MenuBarContentView: View {
     }
 
     private func iconName(for provider: ProviderID) -> String {
-        switch provider {
-        case .codex:
-            return "terminal"
-        case .copilot:
-            return "chevron.left.forwardslash.chevron.right"
-        case .cursor:
-            return "cursorarrow.rays"
-        }
+        provider.menuBarSystemImageName
     }
 
     private func cardBackground(for snapshot: UsageSnapshot) -> Color {
