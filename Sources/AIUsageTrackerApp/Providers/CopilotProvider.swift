@@ -92,9 +92,18 @@ struct CopilotScriptRunner: CopilotCommandRunning {
         try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 do {
+                    let resolver = BundledScriptResolver()
+                    let resolution = try resolver.resolveShellScript(
+                        envOverride: "COPILOT_QUOTA_SCRIPT",
+                        scriptRelativePath: "copilot_quota.sh",
+                        bundledTreeRoot: "RuntimeSupport",
+                        executableRelativePaths: ["copilot_quota.sh"]
+                    )
+
                     let process = Process()
                     process.executableURL = URL(fileURLWithPath: "/bin/bash")
-                    process.arguments = [try resolveScriptPath()]
+                    process.arguments = [resolution.executableURL.path]
+                    process.currentDirectoryURL = resolution.workingDirectoryURL
 
                     let stdoutPipe = Pipe()
                     let stderrPipe = Pipe()
@@ -122,36 +131,6 @@ struct CopilotScriptRunner: CopilotCommandRunning {
                 }
             }
         }
-    }
-
-    private func resolveScriptPath() throws -> String {
-        let fileManager = FileManager.default
-
-        if let explicit = ProcessInfo.processInfo.environment["COPILOT_QUOTA_SCRIPT"],
-           fileManager.isExecutableFile(atPath: explicit) {
-            return explicit
-        }
-
-        let cwdCandidate = URL(fileURLWithPath: fileManager.currentDirectoryPath)
-            .appendingPathComponent("copilot_quota.sh")
-            .path
-        if fileManager.isExecutableFile(atPath: cwdCandidate) {
-            return cwdCandidate
-        }
-
-        let sourceRootCandidate = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent() // Providers
-            .deletingLastPathComponent() // AIUsageTrackerApp
-            .deletingLastPathComponent() // Sources
-            .appendingPathComponent("copilot_quota.sh")
-            .path
-        if fileManager.isExecutableFile(atPath: sourceRootCandidate) {
-            return sourceRootCandidate
-        }
-
-        throw CopilotScriptError.scriptNotFound(
-            "Unable to find executable copilot_quota.sh. Set COPILOT_QUOTA_SCRIPT or run from the project root."
-        )
     }
 }
 

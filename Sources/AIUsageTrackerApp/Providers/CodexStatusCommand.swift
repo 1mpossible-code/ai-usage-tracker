@@ -51,12 +51,19 @@ struct CodexStatusCommandRunner: CodexCommandRunning {
     }
 
     private static func executeRPCSync(codexPath: String) throws -> CodexProcessResult {
-        let scriptPath = "/Users/maksym/personal/ai-usage-tracker/codex_quota.sh"
-        
+        let resolver = BundledScriptResolver()
+        let resolution = try resolver.resolveShellScript(
+            envOverride: "CODEX_QUOTA_SCRIPT",
+            scriptRelativePath: "codex_quota.sh",
+            bundledTreeRoot: "RuntimeSupport",
+            executableRelativePaths: ["codex_quota.sh"]
+        )
+
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/bash")
-        process.arguments = [scriptPath]
-        
+        process.arguments = [resolution.executableURL.path, codexPath]
+        process.currentDirectoryURL = resolution.workingDirectoryURL
+
         let stdoutPipe = Pipe()
         let stderrPipe = Pipe()
         process.standardOutput = stdoutPipe

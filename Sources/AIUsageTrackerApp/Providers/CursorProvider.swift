@@ -105,9 +105,18 @@ struct CursorScriptRunner: CursorCommandRunning {
         try await withCheckedThrowingContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 do {
+                    let resolver = BundledScriptResolver()
+                    let resolution = try resolver.resolveShellScript(
+                        envOverride: "CURSOR_QUOTA_SCRIPT",
+                        scriptRelativePath: "cursor_quota.sh",
+                        bundledTreeRoot: "RuntimeSupport",
+                        executableRelativePaths: ["cursor_quota.sh", "cursor_local_quota.sh"]
+                    )
+
                     let process = Process()
                     process.executableURL = URL(fileURLWithPath: "/bin/bash")
-                    process.arguments = [try resolveScriptPath()]
+                    process.arguments = [resolution.executableURL.path]
+                    process.currentDirectoryURL = resolution.workingDirectoryURL
 
                     let stdoutPipe = Pipe()
                     let stderrPipe = Pipe()
@@ -135,36 +144,6 @@ struct CursorScriptRunner: CursorCommandRunning {
                 }
             }
         }
-    }
-
-    private func resolveScriptPath() throws -> String {
-        let fileManager = FileManager.default
-
-        if let explicit = ProcessInfo.processInfo.environment["CURSOR_QUOTA_SCRIPT"],
-           fileManager.isExecutableFile(atPath: explicit) {
-            return explicit
-        }
-
-        let cwdCandidate = URL(fileURLWithPath: fileManager.currentDirectoryPath)
-            .appendingPathComponent("cursor_quota.sh")
-            .path
-        if fileManager.isExecutableFile(atPath: cwdCandidate) {
-            return cwdCandidate
-        }
-
-        let sourceRootCandidate = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent() // Providers
-            .deletingLastPathComponent() // AIUsageTrackerApp
-            .deletingLastPathComponent() // Sources
-            .appendingPathComponent("cursor_quota.sh")
-            .path
-        if fileManager.isExecutableFile(atPath: sourceRootCandidate) {
-            return sourceRootCandidate
-        }
-
-        throw CursorScriptError.scriptNotFound(
-            "Unable to find executable cursor_quota.sh. Set CURSOR_QUOTA_SCRIPT or run from the project root."
-        )
     }
 }
 

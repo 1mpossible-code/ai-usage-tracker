@@ -58,9 +58,11 @@ def discover_cursor_app_tokens() -> Dict[str, str]:
 
 
 def discover_local_cursor_header_script() -> Optional[Tuple[str, Dict[str, str]]]:
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    bundled_neighbor = os.path.normpath(os.path.join(script_dir, "..", "cursor_local_quota.sh"))
     candidates = [
+        bundled_neighbor,
         os.path.join(os.getcwd(), "cursor_local_quota.sh"),
-        os.path.expanduser("~/personal/ai-usage-tracker/cursor_local_quota.sh"),
     ]
     for path in candidates:
         if not os.path.isfile(path) or not os.access(path, os.X_OK):
