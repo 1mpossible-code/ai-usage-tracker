@@ -136,9 +136,6 @@ final class SettingsStore: ObservableObject {
             }
         } else {
             providersShownInSummary.removeAll { $0 == provider }
-            if selectedSummaryProvider == provider {
-                selectedSummaryProvider = providersShownInSummary.first
-            }
         }
 
         normalizeProviderCollections()
@@ -154,7 +151,7 @@ final class SettingsStore: ObservableObject {
     }
 
     func orderedSummaryProviders() -> [ProviderID] {
-        providerOrder.filter(providersShownInSummary.contains)
+        providerOrder.filter { providersShownInSummary.contains($0) && enabledProviders.contains($0) }
     }
 
     private func normalizeProviderCollections() {
@@ -168,7 +165,7 @@ final class SettingsStore: ObservableObject {
         providersShownInSummary = providerOrder.filter { providersShownInSummary.contains($0) && enabledProviders.contains($0) }
         enabledProviders = providerOrder.filter(enabledProviders.contains)
 
-        if let selectedSummaryProvider, !providersShownInSummary.contains(selectedSummaryProvider) {
+        if let selectedSummaryProvider, !enabledProviders.contains(selectedSummaryProvider) {
             self.selectedSummaryProvider = providersShownInSummary.first ?? enabledProviders.first
         } else if selectedSummaryProvider == nil {
             selectedSummaryProvider = providersShownInSummary.first ?? enabledProviders.first

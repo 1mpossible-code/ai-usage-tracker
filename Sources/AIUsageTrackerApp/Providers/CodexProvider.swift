@@ -74,7 +74,7 @@ struct CodexProvider: UsageProvider {
                 return UsageSnapshot(
                     provider: id,
                     status: parsed.status,
-                    metrics: Self.prioritizePrimaryMetric(in: parsed.metrics),
+                    metrics: Self.annotateSummaryPriority(in: parsed.metrics),
                     lastUpdated: now,
                     accountLabel: parsed.accountLabel ?? environment.accountLabel,
                     dashboardURL: dashboardURL,
@@ -122,7 +122,7 @@ struct CodexProvider: UsageProvider {
             return UsageSnapshot(
                 provider: id,
                 status: parsed.status,
-                metrics: parsed.metrics,
+                metrics: Self.annotateSummaryPriority(in: parsed.metrics),
                 lastUpdated: now,
                 accountLabel: parsed.accountLabel ?? environment.accountLabel,
                 dashboardURL: dashboardURL,
@@ -157,31 +157,18 @@ struct CodexProvider: UsageProvider {
         }
     }
 
-    private static func prioritizePrimaryMetric(in metrics: [UsageMetric]) -> [UsageMetric] {
-        guard metrics.count > 1 else {
-            return metrics
+    private static func annotateSummaryPriority(in metrics: [UsageMetric]) -> [UsageMetric] {
+        metrics.map { metric in
+            UsageMetric(
+                id: metric.id,
+                title: metric.title,
+                usedPercent: metric.usedPercent,
+                remainingPercent: metric.remainingPercent,
+                detailText: metric.detailText,
+                resetAt: metric.resetAt,
+                summaryPriority: primaryMetricRank(for: metric)
+            )
         }
-
-        // `metrics.first` drives the menu bar summary, popover headline, and status color.
-        // For Codex RPC snapshots, make the shorter rolling quota window primary so the most
-        // immediately constraining budget (for example the 5-hour quota) is what users see first.
-        return metrics.sorted(by: Self.preferredMetricOrder)
-    }
-
-    private static func preferredMetricOrder(_ lhs: UsageMetric, _ rhs: UsageMetric) -> Bool {
-        let lhsRank = primaryMetricRank(for: lhs)
-        let rhsRank = primaryMetricRank(for: rhs)
-        if lhsRank != rhsRank {
-            return lhsRank < rhsRank
-        }
-
-        let lhsRemaining = lhs.remainingPercent ?? 101
-        let rhsRemaining = rhs.remainingPercent ?? 101
-        if lhsRemaining != rhsRemaining {
-            return lhsRemaining < rhsRemaining
-        }
-
-        return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
     }
 
     private static func primaryMetricRank(for metric: UsageMetric) -> Int {

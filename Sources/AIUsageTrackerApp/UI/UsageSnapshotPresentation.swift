@@ -7,28 +7,52 @@ struct UsageSnapshotPresentation {
         case detailed
     }
 
+    struct SummaryLine {
+        let title: String
+        let subtitle: String?
+    }
+
     let snapshot: UsageSnapshot
 
-    func summaryText() -> String {
+    func summaryLine() -> SummaryLine {
         switch snapshot.status {
         case .idle:
-            return "Ready to refresh usage data."
+            return SummaryLine(title: "Ready to refresh usage data.", subtitle: nil)
         case .refreshing:
-            return snapshot.diagnosticMessage ?? "Refreshing latest quota usage…"
+            return SummaryLine(
+                title: snapshot.diagnosticMessage ?? "Refreshing latest quota usage…",
+                subtitle: nil
+            )
         case .available:
-            let primaryMetric = snapshot.metrics.first
-            let remaining = primaryMetric?.remainingPercent.map { "\(Int($0.rounded()))% remaining" }
-            let summary = [snapshot.accountLabel, remaining, primaryMetric?.detailText]
-                .compactMap { $0 }
-                .joined(separator: " · ")
-            return summary.isEmpty ? "Usage data loaded." : summary
+            let title = UsageSnapshotSummaryFormatter.providerSummaryText(for: snapshot) ?? "Usage data loaded."
+            return SummaryLine(title: title, subtitle: snapshot.accountLabel)
         case .unavailable:
-            return snapshot.diagnosticMessage ?? "Usage data is currently unavailable."
+            return SummaryLine(
+                title: snapshot.diagnosticMessage ?? "Usage data is currently unavailable.",
+                subtitle: snapshot.accountLabel
+            )
         case .requiresAuthentication:
-            return snapshot.diagnosticMessage ?? "Authentication is required to load provider data."
+            return SummaryLine(
+                title: snapshot.diagnosticMessage ?? "Authentication is required to load provider data.",
+                subtitle: snapshot.accountLabel
+            )
         case .error:
-            return snapshot.diagnosticMessage ?? "Refresh failed. Try again."
+            return SummaryLine(
+                title: snapshot.diagnosticMessage ?? "Refresh failed. Try again.",
+                subtitle: snapshot.accountLabel
+            )
         }
+    }
+
+    func summaryText() -> String {
+        let line = summaryLine()
+        return [line.subtitle, line.title]
+            .compactMap { value -> String? in
+                guard let value else { return nil }
+                let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                return trimmed.isEmpty ? nil : trimmed
+            }
+            .joined(separator: " · ")
     }
 
     func diagnosticText(visibility: DiagnosticVisibility) -> String? {
@@ -65,7 +89,7 @@ struct UsageSnapshotPresentation {
         case .refreshing:
             return "Syncing"
         case .available:
-            return snapshot.metrics.first?.remainingPercent.map { "\(Int($0.rounded()))%" } ?? "Ready"
+            return UsageSnapshotSummaryFormatter.statusPercentText(for: snapshot) ?? "Ready"
         case .unavailable:
             return "Unavailable"
         case .requiresAuthentication:
@@ -82,7 +106,7 @@ struct UsageSnapshotPresentation {
         case .refreshing:
             return .blue
         case .available:
-            guard let remaining = snapshot.metrics.first?.remainingPercent else { return .green }
+            guard let remaining = UsageSnapshotSummaryFormatter.statusRemainingPercent(for: snapshot) else { return .green }
             switch remaining {
             case ..<25:
                 return .red

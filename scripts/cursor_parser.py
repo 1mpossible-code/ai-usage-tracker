@@ -152,21 +152,24 @@ def _extract_dashboard_period_metrics(current_period: Any) -> List[Dict[str, Any
         remaining = max(0.0, min(100.0, 100.0 - used))
 
         included_remaining = None
+        included_detail = []
         if limit not in (None, 0) and included_spend is not None:
             included_remaining = max(0.0, limit - included_spend)
+            included_detail.append(
+                f"${included_spend / 100:.2f} of ${limit / 100:.2f} included usage consumed"
+            )
+        elif limit not in (None, 0):
+            included_detail.append(f"${limit / 100:.2f} included usage budget")
 
-        detail = []
-        if included_remaining is not None and limit not in (None, 0):
-            detail.append(f"{int(included_remaining)}/{int(limit)} remaining")
         if reset_at:
-            detail.append(f"resets {reset_at}")
+            included_detail.append(f"resets {reset_at}")
 
         metrics.append({
-            "id": "included-usage",
-            "title": "Included Usage",
+            "id": "monthly-spend",
+            "title": "Included Usage Budget",
             "remainingPercent": remaining,
             "usedPercent": used,
-            "detailText": " · ".join(detail) if detail else None,
+            "detailText": " · ".join(included_detail) if included_detail else None,
             "resetAt": reset_at,
             "remaining": int(included_remaining) if included_remaining is not None else None,
             "entitlement": int(limit) if limit not in (None, 0) else None,
@@ -221,13 +224,15 @@ def _extract_metrics(summary: Any, legacy: Any) -> List[Dict[str, Any]]:
         t = m["title"].lower()
         p = (m.get("_path") or "").lower()
         if "included" in t or "included" in p:
-            m["title"] = "Included Usage"
+            m["title"] = "Included Usage Budget"
+            m["id"] = "monthly-spend"
         elif "on demand" in t or "ondemand" in t or "on_demand" in p:
             m["title"] = "On-Demand Usage"
         elif "fast" in t and "request" in t:
             m["title"] = "Fast Requests"
         elif t in {"primary", "secondary", "plan"}:
-            m["title"] = "Included Usage"
+            m["title"] = "Included Usage Budget"
+            m["id"] = "monthly-spend"
 
     # drop generic placeholders when we have stronger labels
     if len(metrics) > 1:

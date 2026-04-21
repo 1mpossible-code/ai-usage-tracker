@@ -35,7 +35,7 @@ struct CursorProvider: UsageProvider {
             let raw = try await commandRunner.runQuotaScript()
             let payload = try JSONDecoder().decode(CursorScriptPayload.self, from: Data(raw.utf8))
             let status = mapStatus(payload.status)
-            let metrics = payload.metrics.map { $0.toUsageMetric() }
+            let metrics = Self.prioritizePrimaryMetric(in: payload.metrics.map { $0.toUsageMetric() })
             let dashboard = payload.dashboardURL ?? Self.defaultDashboardURL
 
             let finalStatus: ProviderStatus
@@ -79,6 +79,19 @@ struct CursorProvider: UsageProvider {
             return .error
         default:
             return .unavailable
+        }
+    }
+
+    private static func prioritizePrimaryMetric(in metrics: [UsageMetric]) -> [UsageMetric] {
+        metrics.sorted { lhs, rhs in
+            let lhsPriority = lhs.summaryPriority ?? Int.max
+            let rhsPriority = rhs.summaryPriority ?? Int.max
+
+            if lhsPriority != rhsPriority {
+                return lhsPriority < rhsPriority
+            }
+
+            return false
         }
     }
 }
@@ -200,8 +213,27 @@ private struct CursorScriptMetric: Decodable {
             usedPercent: usedPercent,
             remainingPercent: remainingPercent,
             detailText: detailText,
-            resetAt: parseDate(resetAt)
+            resetAt: parseDate(resetAt),
+            summaryPriority: summaryPriority
         )
+    }
+
+    private var summaryPriority: Int? {
+        let normalizedID = id.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let normalizedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let normalizedDetail = detailText?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+
+        if normalizedID == "monthly-spend"
+            || normalizedID.contains("included")
+            || normalizedID.contains("spend")
+            || normalizedTitle.contains("included usage budget")
+            || normalizedTitle.contains("included usage")
+            || normalizedTitle.contains("total usage")
+            || normalizedDetail.contains("included usage") {
+            return 0
+        }
+
+        return nil
     }
 
     private func parseDate(_ raw: String?) -> Date? {

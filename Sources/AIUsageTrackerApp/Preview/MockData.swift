@@ -9,14 +9,7 @@ enum MockData {
     static func snapshot(for provider: ProviderID, refreshedAt: Date = referenceDate) -> UsageSnapshot {
         switch provider {
         case .codex:
-            return UsageSnapshot(
-                provider: .codex,
-                status: .idle,
-                metrics: [],
-                lastUpdated: refreshedAt,
-                accountLabel: nil,
-                dashboardURL: CodexProvider.defaultDashboardURL
-            )
+            return codexSnapshot(refreshedAt: refreshedAt)
         case .copilot:
             return copilotSnapshot(refreshedAt: refreshedAt)
         case .cursor:
@@ -39,6 +32,39 @@ enum MockData {
         }
     }
 
+    static func codexSnapshot(refreshedAt: Date = referenceDate) -> UsageSnapshot {
+        let calendar = Calendar(identifier: .gregorian)
+        let fiveHourReset = calendar.date(byAdding: .hour, value: 2, to: refreshedAt)
+        let weeklyReset = calendar.date(byAdding: .day, value: 3, to: refreshedAt)
+
+        return UsageSnapshot(
+            provider: .codex,
+            status: .available,
+            metrics: [
+                UsageMetric(
+                    id: "five-hour-window",
+                    title: "5-hour window",
+                    usedPercent: 58,
+                    remainingPercent: 42,
+                    detailText: "42% remaining in the current 5-hour quota window",
+                    resetAt: fiveHourReset,
+                    summaryPriority: 0
+                ),
+                UsageMetric(
+                    id: "weekly-quota",
+                    title: "Weekly quota",
+                    usedPercent: 21,
+                    remainingPercent: 79,
+                    detailText: "On pace for this week's Codex usage allowance",
+                    resetAt: weeklyReset
+                )
+            ],
+            lastUpdated: refreshedAt.addingTimeInterval(-45),
+            accountLabel: "ChatGPT Plus · maksym",
+            dashboardURL: CodexProvider.defaultDashboardURL
+        )
+    }
+
     static func copilotSnapshot(refreshedAt: Date = referenceDate) -> UsageSnapshot {
         let calendar = Calendar(identifier: .gregorian)
         let startOfNextMonth = calendar.date(
@@ -52,16 +78,17 @@ enum MockData {
             status: .available,
             metrics: [
                 UsageMetric(
-                    id: "monthly-premium-requests",
-                    title: "Premium Requests Remaining",
+                    id: "premium-interactions",
+                    title: "Premium Requests",
                     usedPercent: 64,
                     remainingPercent: 36,
                     detailText: "180 of 500 monthly requests left",
-                    resetAt: startOfNextMonth
+                    resetAt: startOfNextMonth,
+                    summaryPriority: 0
                 ),
                 UsageMetric(
-                    id: "copilot-chat-usage",
-                    title: "Chat Allowance",
+                    id: "chat-interactions",
+                    title: "Chat Messages",
                     usedPercent: 48,
                     remainingPercent: 52,
                     detailText: "Healthy usage pace for current billing month",
@@ -76,26 +103,28 @@ enum MockData {
 
     static func cursorSnapshot(refreshedAt: Date = referenceDate) -> UsageSnapshot {
         let calendar = Calendar(identifier: .gregorian)
+        let cycleReset = calendar.date(byAdding: .day, value: 11, to: refreshedAt)
 
         return UsageSnapshot(
             provider: .cursor,
             status: .available,
             metrics: [
                 UsageMetric(
-                    id: "monthly-fast-requests",
-                    title: "Fast Requests Remaining",
-                    usedPercent: 27,
-                    remainingPercent: 73,
-                    detailText: "548 of 750 fast requests left this cycle",
-                    resetAt: calendar.date(byAdding: .day, value: 11, to: refreshedAt)
-                ),
-                UsageMetric(
                     id: "monthly-spend",
                     title: "Included Usage Budget",
                     usedPercent: 32,
                     remainingPercent: 68,
                     detailText: "$13.40 of $42.00 included usage consumed",
-                    resetAt: calendar.date(byAdding: .day, value: 11, to: refreshedAt)
+                    resetAt: cycleReset,
+                    summaryPriority: 0
+                ),
+                UsageMetric(
+                    id: "monthly-fast-requests",
+                    title: "Fast Requests Remaining",
+                    usedPercent: 27,
+                    remainingPercent: 73,
+                    detailText: "548 of 750 fast requests left this cycle",
+                    resetAt: cycleReset
                 )
             ],
             lastUpdated: refreshedAt.addingTimeInterval(-30),

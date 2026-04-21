@@ -51,7 +51,10 @@ Optional text examples:
 - `95%`
 - `Codex 95%`
 - `Cdx 95 · Cur 72`
+- `Cdx 95 · GHC 12/50`
 - lowest remaining provider only
+
+Compact multi-provider summaries should use each provider's short name plus its primary metric in the shortest native form available. Prefer concise provider-specific values such as whole-number remaining percentages, request fractions, or included-usage budget text, and skip providers whose primary metric has no compact value.
 
 ### Popover layout
 Suggested sections:

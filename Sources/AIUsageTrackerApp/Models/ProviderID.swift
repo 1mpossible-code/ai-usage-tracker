@@ -28,4 +28,15 @@ enum ProviderID: String, CaseIterable, Codable, Identifiable, Sendable {
             "Cur"
         }
     }
+
+    var compactLabel: String {
+        switch self {
+        case .codex:
+            "Cdx"
+        case .copilot:
+            "Cop"
+        case .cursor:
+            "Cur"
+        }
+    }
 }

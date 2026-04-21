@@ -110,36 +110,25 @@ struct MenuBarContentView: View {
                 statusBadge(for: snapshot)
             }
 
+            let presentation = UsageSnapshotPresentation(snapshot: snapshot)
             if (snapshot.status == .available || snapshot.status == .refreshing) && !snapshot.metrics.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
+                    summaryHeader(for: presentation)
+
                     ForEach(snapshot.metrics) { metric in
                         metricRow(snapshot: snapshot, metric: metric)
                     }
                 }
                 .padding(.leading, 20)
             } else if snapshot.status == .requiresAuthentication {
-                HStack {
-                    Text("Sign in required")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                }
-                .padding(.leading, 20)
-            } else if snapshot.status == .error {
-                HStack {
-                    Text("Error loading data")
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
-                .padding(.leading, 20)
+                summaryHeader(for: presentation)
+                    .padding(.leading, 20)
+            } else if snapshot.status == .error || snapshot.status == .unavailable || snapshot.status == .idle {
+                summaryHeader(for: presentation)
+                    .padding(.leading, 20)
             } else if snapshot.status == .refreshing {
-                HStack {
-                    ProgressView()
-                        .scaleEffect(0.6)
-                    Text("Loading…")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.leading, 20)
+                summaryHeader(for: presentation)
+                    .padding(.leading, 20)
             }
         }
         .padding(10)
@@ -156,16 +145,12 @@ struct MenuBarContentView: View {
 
             Spacer(minLength: 8)
 
-            if let copilotCount = copilotCountLabel(snapshot: snapshot, metric: metric) {
-                Text(copilotCount)
+            let presentation = UsageSnapshotSummaryFormatter.metricRowPresentation(for: snapshot, metric: metric)
+            if let valueText = presentation.valueText {
+                Text(valueText)
                     .font(.caption.weight(.medium).monospacedDigit())
-                    .foregroundStyle(.primary)
-                    .frame(width: 58, alignment: .trailing)
-            } else if let remaining = metric.remainingPercent {
-                Text("\(Int(remaining.rounded()))%")
-                    .font(.caption.weight(.medium).monospacedDigit())
-                    .foregroundStyle(colorForPercent(remaining))
-                    .frame(width: 36, alignment: .trailing)
+                    .foregroundStyle(color(for: presentation.tint))
+                    .frame(width: valueText.count > 4 ? 58 : 36, alignment: .trailing)
             }
 
             if let resetAt = metric.resetAt {
@@ -180,6 +165,25 @@ struct MenuBarContentView: View {
             }
 
             Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder
+    private func summaryHeader(for presentation: UsageSnapshotPresentation) -> some View {
+        let summary = presentation.summaryLine()
+        VStack(alignment: .leading, spacing: 2) {
+            Text(summary.title)
+                .font(.caption)
+                .foregroundStyle(presentation.statusColor())
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let subtitle = summary.subtitle,
+               !subtitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text(subtitle)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -222,16 +226,18 @@ struct MenuBarContentView: View {
         return "Updated \(formatter.localizedString(for: date, relativeTo: Date()))"
     }
 
-    private func colorForPercent(_ percent: Double) -> Color {
-        switch percent {
-        case ..<15:
-            return .red
-        case ..<30:
-            return .orange
-        case ..<50:
-            return .yellow
-        default:
+    private func color(for tint: UsageSnapshotSummaryFormatter.MetricTint) -> Color {
+        switch tint {
+        case .primary:
+            return .primary
+        case .green:
             return .green
+        case .yellow:
+            return .yellow
+        case .orange:
+            return .orange
+        case .red:
+            return .red
         }
     }
 
@@ -255,23 +261,6 @@ struct MenuBarContentView: View {
         } else {
             return "\(minutes)m"
         }
-    }
-
-    private func copilotCountLabel(snapshot: UsageSnapshot, metric: UsageMetric) -> String? {
-        guard snapshot.provider == .copilot else { return nil }
-        guard metric.id == "premium-interactions" || metric.title.lowercased().contains("premium") else { return nil }
-        guard let detail = metric.detailText else { return nil }
-
-        let pattern = #"(\d+)\s+of\s+(\d+)"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
-        let range = NSRange(detail.startIndex..., in: detail)
-        guard let match = regex.firstMatch(in: detail, range: range),
-              let firstRange = Range(match.range(at: 1), in: detail),
-              let secondRange = Range(match.range(at: 2), in: detail) else {
-            return nil
-        }
-
-        return "\(detail[firstRange])/\(detail[secondRange])"
     }
 
     private func iconName(for provider: ProviderID) -> String {

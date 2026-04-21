@@ -1,6 +1,13 @@
 import Foundation
 
 struct UsageSnapshot: Codable, Identifiable, Sendable {
+    enum SummaryMetricKind: Sendable {
+        case codexQuota
+        case copilotPremiumRequests
+        case cursorIncludedUsage
+        case generic
+    }
+
     var id: ProviderID { provider }
 
     let provider: ProviderID

@@ -10,14 +10,14 @@ struct SettingsView: View {
                     Label("General", systemImage: "gearshape")
                 }
 
-            MenuBarSettingsView(appState: appState)
-                .tabItem {
-                    Label("Menu Bar", systemImage: "menubar.rectangle")
-                }
-
             ProviderSettingsView(appState: appState)
                 .tabItem {
                     Label("Providers", systemImage: "person.crop.circle.badge.checkmark")
+                }
+
+            MenuBarSettingsView(appState: appState)
+                .tabItem {
+                    Label("Menu Bar", systemImage: "menubar.rectangle")
                 }
 
             AdvancedSettingsView(appState: appState)

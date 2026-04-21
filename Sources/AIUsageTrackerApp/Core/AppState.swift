@@ -19,7 +19,9 @@ final class AppState: ObservableObject {
         self.settings = settings
         self.usageStore = usageStore
         self.refreshCoordinator = refreshCoordinator
-        self.selectedProvider = settings.selectedSummaryProvider ?? settings.orderedEnabledProviders().first
+        self.selectedProvider = settings.selectedSummaryProvider.flatMap { provider in
+            settings.orderedEnabledProviders().contains(provider) ? provider : nil
+        } ?? settings.orderedEnabledProviders().first
     }
 
     func start() {
@@ -178,7 +180,7 @@ final class AppState: ObservableObject {
     }
 
     private func snapshotsForMenuBarSummary() -> [UsageSnapshot] {
-        settings.orderedEnabledProviders().compactMap { snapshotForMenuBarProvider($0) }
+        settings.orderedSummaryProviders().compactMap { snapshotForMenuBarProvider($0) }
     }
 
     private func snapshotForMenuBarProvider(_ provider: ProviderID) -> UsageSnapshot? {
@@ -189,7 +191,10 @@ final class AppState: ObservableObject {
         switch settings.summaryFormat {
         case .lowestRemaining:
             let ranked = snapshots.compactMap { snapshot -> (UsageSnapshot, Double)? in
-                guard let remaining = snapshot.metrics.first?.remainingPercent else { return nil }
+                guard let presentation = UsageSnapshotSummaryFormatter.summaryPresentation(for: snapshot, style: .menuBar),
+                      let remaining = presentation.remainingPercent else {
+                    return nil
+                }
                 return (snapshot, remaining)
             }
             guard let lowest = ranked.min(by: { $0.1 < $1.1 })?.0 else { return nil }
@@ -197,11 +202,10 @@ final class AppState: ObservableObject {
 
         case .compactProviders:
             let summary = settings.orderedSummaryProviders().compactMap { provider -> String? in
-                guard let snapshot = snapshotForMenuBarProvider(provider),
-                      let remaining = snapshot.metrics.first?.remainingPercent else {
+                guard let snapshot = snapshotForMenuBarProvider(provider) else {
                     return nil
                 }
-                return "\(provider.shortName) \(Int(remaining.rounded()))"
+                return compactSummaryText(for: snapshot)
             }
             return summary.isEmpty ? nil : summary.joined(separator: " · ")
 
@@ -215,11 +219,11 @@ final class AppState: ObservableObject {
     }
 
     private func summaryText(for snapshot: UsageSnapshot, includeProviderName: Bool) -> String? {
-        // Provider integrations decide which metric should be primary because the app-wide
-        // summary pipeline intentionally reads `metrics.first` for a single comparable signal.
-        guard let remaining = snapshot.metrics.first?.remainingPercent else { return nil }
-        let value = "\(Int(remaining.rounded()))%"
-        return includeProviderName ? "\(snapshot.provider.displayName) \(value)" : value
+        UsageSnapshotSummaryFormatter.menuBarText(for: snapshot, includeProviderName: includeProviderName)
+    }
+
+    private func compactSummaryText(for snapshot: UsageSnapshot) -> String? {
+        UsageSnapshotSummaryFormatter.compactMenuBarText(for: snapshot)
     }
 
     private func syncSelectedProviderWithSettings() {

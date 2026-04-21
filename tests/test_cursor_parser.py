@@ -41,8 +41,8 @@ class CursorParserTests(unittest.TestCase):
         })
         self.assertEqual(out["status"], "available")
         self.assertGreaterEqual(len(out["metrics"]), 1)
-        titles = [m["title"] for m in out["metrics"]]
-        self.assertTrue(any("Included" in t or t == "Usage" for t in titles))
+        included = next(m for m in out["metrics"] if m["id"] == "monthly-spend")
+        self.assertEqual(included["title"], "Included Usage Budget")
 
     def test_parse_legacy_usage_shape(self):
         out = parse_cursor_bundle({
@@ -82,7 +82,9 @@ class CursorParserTests(unittest.TestCase):
             "usage_legacy": None,
         })
         self.assertEqual(out["status"], "available")
-        self.assertTrue(any(m["title"] == "Included Usage" for m in out["metrics"]))
+        included = next(m for m in out["metrics"] if m["id"] == "monthly-spend")
+        self.assertEqual(included["title"], "Included Usage Budget")
+        self.assertEqual(included["detailText"], "$20.00 of $20.00 included usage consumed · resets 2026-05-10T17:08:28Z")
         self.assertTrue(any(m["title"] == "API Usage" for m in out["metrics"]))
 
     def test_unavailable_when_no_parseable_metrics(self):

@@ -200,8 +200,22 @@ private struct CopilotScriptMetric: Decodable {
             usedPercent: usedPercent,
             remainingPercent: remainingPercent,
             detailText: detailText,
-            resetAt: parseDate(resetAt)
+            resetAt: parseDate(resetAt),
+            summaryPriority: summaryPriority
         )
+    }
+
+    private var summaryPriority: Int? {
+        let normalizedID = id.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let normalizedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+
+        if normalizedID == "premium-interactions"
+            || normalizedID.contains("premium-request")
+            || normalizedTitle.contains("premium requests") {
+            return 0
+        }
+
+        return nil
     }
 
     private func parseDate(_ raw: String?) -> Date? {
