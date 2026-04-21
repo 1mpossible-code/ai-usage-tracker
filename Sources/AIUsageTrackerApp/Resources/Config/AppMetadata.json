@@ -1,0 +1,11 @@
+{
+  "bundleIdentifier": "com.example.AIUsageTracker",
+  "displayName": "AI Usage Tracker",
+  "marketingVersion": "0.1.0",
+  "copyright": "Copyright © 2026 AI Usage Tracker contributors",
+  "supportURL": "https://example.com/ai-usage-tracker/support",
+  "homepageURL": "https://example.com/ai-usage-tracker",
+  "repositoryURL": "https://example.com/ai-usage-tracker/repository",
+  "privacyPolicyURL": "https://example.com/ai-usage-tracker/privacy",
+  "feedbackEmail": "support@example.com"
+}

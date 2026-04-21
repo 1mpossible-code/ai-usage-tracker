@@ -1,0 +1,15 @@
+{
+  "name": "AIUsageTrackerAccent",
+  "displayP3": {
+    "red": 0.125,
+    "green": 0.557,
+    "blue": 0.988,
+    "alpha": 1.0
+  },
+  "srgb": {
+    "red": 0.137,
+    "green": 0.529,
+    "blue": 0.957,
+    "alpha": 1.0
+  }
+}

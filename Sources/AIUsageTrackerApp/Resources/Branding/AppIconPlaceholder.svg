@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title>AI Usage Tracker placeholder app icon</title>
+  <desc>Rounded square with a usage ring and bar chart motif.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1F5EFF"/>
+      <stop offset="100%" stop-color="#19C2C9"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#bg)"/>
+  <circle cx="128" cy="128" r="64" fill="none" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="18"/>
+  <path d="M128 64a64 64 0 1 1-56.6 34.1" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  <rect x="86" y="132" width="18" height="38" rx="6" fill="#FFFFFF"/>
+  <rect x="119" y="110" width="18" height="60" rx="6" fill="#FFFFFF"/>
+  <rect x="152" y="92" width="18" height="78" rx="6" fill="#FFFFFF"/>
+</svg>

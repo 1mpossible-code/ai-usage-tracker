@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>AppDisplayMode</key>
+    <string>iconOnly</string>
+    <key>RefreshIntervalSeconds</key>
+    <integer>300</integer>
+    <key>LaunchAtLoginEnabled</key>
+    <false/>
+    <key>ShowProviderBadges</key>
+    <true/>
+    <key>ShowPercentages</key>
+    <true/>
+    <key>SelectedProviderIdentifier</key>
+    <string>all</string>
+</dict>
+</plist>

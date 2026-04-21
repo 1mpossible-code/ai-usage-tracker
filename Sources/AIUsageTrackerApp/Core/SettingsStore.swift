@@ -1,0 +1,189 @@
+import Foundation
+import SwiftUI
+
+@MainActor
+final class SettingsStore: ObservableObject {
+    enum MenuBarDisplayMode: String, CaseIterable, Codable, Identifiable {
+        case iconOnly
+        case iconAndSummary
+        case selectedProviderOnly
+        case detailsOnClick
+
+        var id: String { rawValue }
+
+        var showsMenuBarSummary: Bool {
+            switch self {
+            case .iconOnly, .detailsOnClick:
+                return false
+            case .iconAndSummary, .selectedProviderOnly:
+                return true
+            }
+        }
+    }
+
+    enum SummaryFormat: String, CaseIterable, Codable, Identifiable {
+        case lowestRemaining
+        case compactProviders
+        case selectedProvider
+
+        var id: String { rawValue }
+    }
+
+
+    private enum Keys {
+        static let launchAtLogin = "settings.launchAtLogin"
+        static let refreshInterval = "settings.refreshInterval"
+        static let notificationsEnabled = "settings.notificationsEnabled"
+        static let menuBarDisplayMode = "settings.menuBarDisplayMode"
+        static let summaryFormat = "settings.summaryFormat"
+        static let selectedSummaryProvider = "settings.selectedSummaryProvider"
+        static let enabledProviders = "settings.enabledProviders"
+        static let providersShownInSummary = "settings.providersShownInSummary"
+        static let providerOrder = "settings.providerOrder"
+        static let debugLoggingEnabled = "settings.debugLoggingEnabled"
+    }
+
+    private let defaults: UserDefaults
+
+    @Published var launchAtLogin: Bool {
+        didSet { defaults.set(launchAtLogin, forKey: Keys.launchAtLogin) }
+    }
+
+    @Published var refreshInterval: TimeInterval {
+        didSet { defaults.set(refreshInterval, forKey: Keys.refreshInterval) }
+    }
+
+    @Published var notificationsEnabled: Bool {
+        didSet { defaults.set(notificationsEnabled, forKey: Keys.notificationsEnabled) }
+    }
+
+    @Published var menuBarDisplayMode: MenuBarDisplayMode {
+        didSet { defaults.set(menuBarDisplayMode.rawValue, forKey: Keys.menuBarDisplayMode) }
+    }
+
+    @Published var summaryFormat: SummaryFormat {
+        didSet { defaults.set(summaryFormat.rawValue, forKey: Keys.summaryFormat) }
+    }
+
+    @Published var selectedSummaryProvider: ProviderID? {
+        didSet { defaults.set(selectedSummaryProvider?.rawValue, forKey: Keys.selectedSummaryProvider) }
+    }
+
+    @Published var enabledProviders: [ProviderID] {
+        didSet { defaults.set(enabledProviders.map(\.rawValue), forKey: Keys.enabledProviders) }
+    }
+
+    @Published var providersShownInSummary: [ProviderID] {
+        didSet { defaults.set(providersShownInSummary.map(\.rawValue), forKey: Keys.providersShownInSummary) }
+    }
+
+    @Published var providerOrder: [ProviderID] {
+        didSet { defaults.set(providerOrder.map(\.rawValue), forKey: Keys.providerOrder) }
+    }
+
+    @Published var debugLoggingEnabled: Bool {
+        didSet { defaults.set(debugLoggingEnabled, forKey: Keys.debugLoggingEnabled) }
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+
+        launchAtLogin = defaults.object(forKey: Keys.launchAtLogin) as? Bool ?? false
+        refreshInterval = defaults.object(forKey: Keys.refreshInterval) as? TimeInterval ?? 300
+        notificationsEnabled = defaults.object(forKey: Keys.notificationsEnabled) as? Bool ?? false
+        menuBarDisplayMode = MenuBarDisplayMode(rawValue: defaults.string(forKey: Keys.menuBarDisplayMode) ?? "") ?? .iconOnly
+        summaryFormat = SummaryFormat(rawValue: defaults.string(forKey: Keys.summaryFormat) ?? "") ?? .lowestRemaining
+        selectedSummaryProvider = ProviderID(rawValue: defaults.string(forKey: Keys.selectedSummaryProvider) ?? "")
+        enabledProviders = Self.decodeProviderList(defaults.array(forKey: Keys.enabledProviders)) ?? ProviderID.allCases
+        providersShownInSummary = Self.decodeProviderList(defaults.array(forKey: Keys.providersShownInSummary)) ?? ProviderID.allCases
+        providerOrder = Self.decodeProviderList(defaults.array(forKey: Keys.providerOrder)) ?? ProviderID.allCases
+        debugLoggingEnabled = defaults.object(forKey: Keys.debugLoggingEnabled) as? Bool ?? false
+
+        normalizeProviderCollections()
+    }
+
+    func isProviderEnabled(_ provider: ProviderID) -> Bool {
+        enabledProviders.contains(provider)
+    }
+
+    func setProvider(_ provider: ProviderID, enabled: Bool) {
+        if enabled {
+            if !enabledProviders.contains(provider) {
+                enabledProviders.append(provider)
+            }
+        } else {
+            enabledProviders.removeAll { $0 == provider }
+            providersShownInSummary.removeAll { $0 == provider }
+            if selectedSummaryProvider == provider {
+                selectedSummaryProvider = enabledProviders.first(where: { $0 != provider })
+            }
+        }
+
+        normalizeProviderCollections()
+    }
+
+    func isProviderShownInSummary(_ provider: ProviderID) -> Bool {
+        providersShownInSummary.contains(provider)
+    }
+
+    func setProvider(_ provider: ProviderID, shownInSummary: Bool) {
+        if shownInSummary {
+            if !providersShownInSummary.contains(provider) {
+                providersShownInSummary.append(provider)
+            }
+            if !enabledProviders.contains(provider) {
+                enabledProviders.append(provider)
+            }
+        } else {
+            providersShownInSummary.removeAll { $0 == provider }
+            if selectedSummaryProvider == provider {
+                selectedSummaryProvider = providersShownInSummary.first
+            }
+        }
+
+        normalizeProviderCollections()
+    }
+
+    func moveProviders(fromOffsets offsets: IndexSet, toOffset destination: Int) {
+        providerOrder.move(fromOffsets: offsets, toOffset: destination)
+        normalizeProviderCollections()
+    }
+
+    func orderedEnabledProviders() -> [ProviderID] {
+        providerOrder.filter(enabledProviders.contains)
+    }
+
+    func orderedSummaryProviders() -> [ProviderID] {
+        providerOrder.filter(providersShownInSummary.contains)
+    }
+
+    private func normalizeProviderCollections() {
+        enabledProviders = Self.normalized(providerOrder: enabledProviders)
+        providersShownInSummary = Self.normalized(providerOrder: providersShownInSummary)
+
+        let fullOrder = Self.normalized(providerOrder: providerOrder)
+        let missingProviders = ProviderID.allCases.filter { !fullOrder.contains($0) }
+        providerOrder = fullOrder + missingProviders
+
+        providersShownInSummary = providerOrder.filter { providersShownInSummary.contains($0) && enabledProviders.contains($0) }
+        enabledProviders = providerOrder.filter(enabledProviders.contains)
+
+        if let selectedSummaryProvider, !providersShownInSummary.contains(selectedSummaryProvider) {
+            self.selectedSummaryProvider = providersShownInSummary.first ?? enabledProviders.first
+        } else if selectedSummaryProvider == nil {
+            selectedSummaryProvider = providersShownInSummary.first ?? enabledProviders.first
+        }
+    }
+
+    private static func decodeProviderList(_ rawValues: [Any]?) -> [ProviderID]? {
+        guard let strings = rawValues as? [String] else {
+            return nil
+        }
+        return normalized(providerOrder: strings.compactMap(ProviderID.init(rawValue:)))
+    }
+
+    private static func normalized(providerOrder: [ProviderID]) -> [ProviderID] {
+        var seen = Set<ProviderID>()
+        return providerOrder.filter { seen.insert($0).inserted }
+    }
+}
