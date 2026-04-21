@@ -189,8 +189,7 @@ struct MenuBarContentView: View {
         case .idle, .available:
             EmptyView()
         case .refreshing:
-            ProgressView()
-                .scaleEffect(0.5)
+            EmptyView()
         case .unavailable:
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.caption2)

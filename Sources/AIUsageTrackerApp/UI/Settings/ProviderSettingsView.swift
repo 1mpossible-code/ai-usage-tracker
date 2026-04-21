@@ -5,25 +5,41 @@ struct ProviderSettingsView: View {
 
     var body: some View {
         Form {
-            Section("Enabled Providers") {
+            Section {
                 ForEach(ProviderID.allCases) { provider in
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Toggle(provider.displayName, isOn: bindingForEnabledProvider(provider))
+                    Button {
+                        let enabled = appState.settings.isProviderEnabled(provider)
+                        appState.settings.setProvider(provider, enabled: !enabled)
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: appState.settings.isProviderEnabled(provider) ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(appState.settings.isProviderEnabled(provider) ? Color.accentColor : Color.secondary)
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(provider.displayName)
+                                    .foregroundStyle(.primary)
+
+                                providerStatusLine(for: provider)
+                            }
 
                             Spacer()
 
-                            if appState.selectedProvider == provider {
+                            if appState.selectedProvider == provider,
+                               appState.settings.isProviderEnabled(provider) {
                                 Text("Selected")
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(.tint)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                             }
                         }
-
-                        providerStatusDetails(for: provider)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.vertical, 2)
+                    .buttonStyle(.plain)
+                    .padding(.vertical, 3)
                 }
+            } header: {
+                Text("Providers")
+            } footer: {
+                Text("Click a provider to enable or disable it.")
             }
 
             Section {
@@ -41,41 +57,23 @@ struct ProviderSettingsView: View {
             } footer: {
                 Text("Used when the selected-provider menu bar mode is active.")
             }
-
-            Section {
-                Text(appState.settings.providerOrder.map(\.displayName).joined(separator: " → "))
-                    .foregroundStyle(.secondary)
-            } header: {
-                Text("Provider Order")
-            } footer: {
-                Text("Ordering is persisted now and can be made drag-reorderable later without changing the store model.")
-            }
         }
         .formStyle(.grouped)
     }
 
     @ViewBuilder
-    private func providerStatusDetails(for provider: ProviderID) -> some View {
+    private func providerStatusLine(for provider: ProviderID) -> some View {
         let snapshot = appState.usageStore.snapshot(for: provider) ?? appState.usageStore.placeholderSnapshot(for: provider)
-        VStack(alignment: .leading, spacing: 4) {
+
+        if appState.settings.isProviderEnabled(provider) {
             Text(ProviderSnapshotText.summary(for: snapshot))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-
-            if let diagnostic = ProviderSnapshotText.diagnostic(for: snapshot, visibility: .detailed) {
-                Text(diagnostic)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        } else {
+            Text("Disabled")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
-    }
-
-    private func bindingForEnabledProvider(_ provider: ProviderID) -> Binding<Bool> {
-        Binding(
-            get: { appState.settings.isProviderEnabled(provider) },
-            set: { appState.settings.setProvider(provider, enabled: $0) }
-        )
     }
 }
