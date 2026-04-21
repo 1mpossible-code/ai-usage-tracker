@@ -140,8 +140,10 @@ struct UsageSnapshotSummaryFormatter {
     private static func copilotValueText(metric: UsageMetric, style: Style) -> String? {
         if let fraction = compactFraction(from: metric.detailText) {
             switch style {
-            case .metricRow, .compactMenuBar:
+            case .metricRow:
                 return nil
+            case .compactMenuBar:
+                return fraction
             case .menuBar, .providerSummary:
                 return fraction
             }
@@ -158,15 +160,6 @@ struct UsageSnapshotSummaryFormatter {
     }
 
     private static func cursorValueText(metric: UsageMetric, style: Style) -> String? {
-        if let fraction = compactFraction(from: metric.detailText) {
-            switch style {
-            case .metricRow, .compactMenuBar:
-                return nil
-            case .menuBar, .providerSummary:
-                return fraction
-            }
-        }
-
         guard let remaining = metric.remainingPercent else { return nil }
         let rounded = Int(remaining.rounded())
         switch style {

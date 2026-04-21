@@ -26,13 +26,9 @@ struct AIUsageTrackerApp: App {
 
     @ViewBuilder
     private var menuBarLabel: some View {
-        if let title = appState.menuBarTitle(), appState.shouldShowMenuBarLabel {
-            Label(title, systemImage: appState.menuBarStatusItemSymbolName)
-        } else if appState.shouldShowMenuBarLabel {
-            Label(appState.statusMessage, systemImage: appState.menuBarStatusItemSymbolName)
-        } else {
-            Image(systemName: appState.menuBarStatusItemSymbolName)
-        }
+        Text(appState.menuBarLabelText)
+            .monospacedDigit()
+            .lineLimit(1)
     }
 }
 
@@ -75,6 +71,7 @@ private struct MenuBarPopoverHostMacOS14: View {
     }
 }
 
+@MainActor
 private func openSettingsWindowBestEffort() {
     NSApp.activate(ignoringOtherApps: true)
     DispatchQueue.main.async {

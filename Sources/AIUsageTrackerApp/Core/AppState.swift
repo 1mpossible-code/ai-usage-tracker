@@ -116,71 +116,36 @@ final class AppState: ObservableObject {
         if let error = usageStore.lastRefreshError {
             return error
         }
-        if let summary = menuBarSummaryText {
-            return summary
-        }
-        if let lastRefreshDescription,
-           settings.menuBarDisplayMode == .selectedProviderOnly {
-            return lastRefreshDescription
-        }
-        return "AI Usage Tracker"
+        return menuBarSummaryText ?? "AI Usage Tracker"
     }
 
     var menuBarSummaryText: String? {
-        let snapshots = snapshotsForMenuBarSummary()
-        guard !snapshots.isEmpty else { return nil }
+        let providers = settings.orderedEnabledProviders()
+        guard !providers.isEmpty else { return nil }
 
-        switch settings.menuBarDisplayMode {
-        case .iconOnly, .detailsOnClick:
-            return nil
-        case .iconAndSummary:
-            return summaryText(from: snapshots)
-        case .selectedProviderOnly:
-            guard let provider = selectedProvider ?? settings.selectedSummaryProvider,
-                  let snapshot = snapshotForMenuBarProvider(provider) else {
-                return summaryText(from: snapshots)
-            }
-            return summaryText(for: snapshot, includeProviderName: false)
+        let summary = providers.map { provider -> String in
+            let snapshot = snapshotForMenuBarProvider(provider)
+            return compactSummaryText(for: snapshot)
         }
+
+        return summary.joined(separator: " · ")
     }
 
     var shouldShowMenuBarLabel: Bool {
-        refreshCoordinator.isRefreshing
-            || usageStore.lastRefreshError != nil
-            || settings.menuBarDisplayMode.showsMenuBarSummary
+        true
     }
 
-    /// SF Symbol for `MenuBarExtra` — aggregate chart when summarizing multiple providers; otherwise the focused provider.
     var menuBarStatusItemSymbolName: String {
-        guard shouldUseFocusedProviderMenuBarIcon else {
-            return "chart.bar.xaxis"
-        }
-        let provider = selectedProvider
-            ?? settings.selectedSummaryProvider
-            ?? settings.orderedEnabledProviders().first
-        return provider?.menuBarSystemImageName ?? "chart.bar.xaxis"
+        "chart.bar.xaxis"
     }
 
-    /// Vary this when anything that affects the status item *structure* changes. `MenuBarExtra` labels can otherwise stay stale on macOS; omit volatile summary text so the item is not torn down every refresh tick.
     var menuBarStatusItemIdentity: String {
         [
-            settings.menuBarDisplayMode.rawValue,
-            settings.summaryFormat.rawValue,
-            shouldShowMenuBarLabel ? "1" : "0",
             menuBarStatusItemSymbolName,
-            selectedProvider?.rawValue ?? "",
-            settings.selectedSummaryProvider?.rawValue ?? "",
+            settings.orderedEnabledProviders().map(\.rawValue).joined(separator: ","),
             refreshCoordinator.isRefreshing ? "1" : "0",
+            menuBarLabelText,
         ].joined(separator: "|")
-    }
-
-    private var shouldUseFocusedProviderMenuBarIcon: Bool {
-        switch settings.menuBarDisplayMode {
-        case .selectedProviderOnly, .iconOnly, .detailsOnClick:
-            return true
-        case .iconAndSummary:
-            return settings.summaryFormat == .selectedProvider
-        }
     }
 
     var statusMessage: String {
@@ -189,9 +154,6 @@ final class AppState: ObservableObject {
         }
         if let error = usageStore.lastRefreshError {
             return error
-        }
-        if let lastRefreshDescription {
-            return lastRefreshDescription
         }
         return menuBarSummaryText ?? "AI Usage Tracker"
     }
@@ -218,61 +180,19 @@ final class AppState: ObservableObject {
         menuBarSummaryText
     }
 
-    private var lastRefreshDescription: String? {
-        guard !refreshCoordinator.isRefreshing else { return nil }
-        guard usageStore.lastRefreshError == nil else { return nil }
-        guard settings.menuBarDisplayMode == .detailsOnClick else { return nil }
-        guard let date = usageStore.lastRefreshDate else { return nil }
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .short
-        return "Updated \(formatter.localizedString(for: date, relativeTo: Date()))"
-    }
-
     private func snapshotsForMenuBarSummary() -> [UsageSnapshot] {
-        settings.orderedSummaryProviders().compactMap { snapshotForMenuBarProvider($0) }
+        settings.orderedEnabledProviders().map { snapshotForMenuBarProvider($0) }
     }
 
-    private func snapshotForMenuBarProvider(_ provider: ProviderID) -> UsageSnapshot? {
+    private func snapshotForMenuBarProvider(_ provider: ProviderID) -> UsageSnapshot {
         usageStore.snapshot(for: provider) ?? usageStore.placeholderSnapshot(for: provider)
     }
 
-    private func summaryText(from snapshots: [UsageSnapshot]) -> String? {
-        switch settings.summaryFormat {
-        case .lowestRemaining:
-            let ranked = snapshots.compactMap { snapshot -> (UsageSnapshot, Double)? in
-                guard let presentation = UsageSnapshotSummaryFormatter.summaryPresentation(for: snapshot, style: .menuBar),
-                      let remaining = presentation.remainingPercent else {
-                    return nil
-                }
-                return (snapshot, remaining)
-            }
-            guard let lowest = ranked.min(by: { $0.1 < $1.1 })?.0 else { return nil }
-            return summaryText(for: lowest, includeProviderName: snapshots.count > 1)
-
-        case .compactProviders:
-            let summary = settings.orderedSummaryProviders().compactMap { provider -> String? in
-                guard let snapshot = snapshotForMenuBarProvider(provider) else {
-                    return nil
-                }
-                return compactSummaryText(for: snapshot)
-            }
-            return summary.isEmpty ? nil : summary.joined(separator: " · ")
-
-        case .selectedProvider:
-            guard let provider = selectedProvider ?? settings.selectedSummaryProvider,
-                  let snapshot = snapshotForMenuBarProvider(provider) else {
-                return nil
-            }
-            return summaryText(for: snapshot, includeProviderName: true)
+    private func compactSummaryText(for snapshot: UsageSnapshot) -> String {
+        if let text = UsageSnapshotSummaryFormatter.compactMenuBarText(for: snapshot) {
+            return text
         }
-    }
-
-    private func summaryText(for snapshot: UsageSnapshot, includeProviderName: Bool) -> String? {
-        UsageSnapshotSummaryFormatter.menuBarText(for: snapshot, includeProviderName: includeProviderName)
-    }
-
-    private func compactSummaryText(for snapshot: UsageSnapshot) -> String? {
-        UsageSnapshotSummaryFormatter.compactMenuBarText(for: snapshot)
+        return "\(snapshot.provider.compactLabel) --"
     }
 
     private func syncSelectedProviderWithSettings() {
