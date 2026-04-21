@@ -1,8 +1,65 @@
 import Foundation
 import SwiftUI
 
+extension SettingsStore.CopilotDisplayFormat {
+    var summarySelection: UsageMetric.SummarySelection {
+        switch self {
+        case .fraction:
+            return .copilotFraction
+        case .percentage:
+            return .copilotPercent
+        }
+    }
+}
+
+extension SettingsStore.CodexSummaryMetric {
+    var summarySelection: UsageMetric.SummarySelection {
+        switch self {
+        case .fiveHour:
+            return .codexFiveHour
+        case .weekly:
+            return .codexWeekly
+        }
+    }
+}
+
+extension SettingsStore.CursorSummaryMetric {
+    var summarySelection: UsageMetric.SummarySelection {
+        switch self {
+        case .total:
+            return .cursorTotal
+        case .auto:
+            return .cursorAuto
+        case .api:
+            return .cursorAPI
+        }
+    }
+}
+
 @MainActor
 final class SettingsStore: ObservableObject {
+    enum CopilotDisplayFormat: String, CaseIterable, Codable, Identifiable {
+        case fraction
+        case percentage
+
+        var id: String { rawValue }
+    }
+
+    enum CodexSummaryMetric: String, CaseIterable, Codable, Identifiable {
+        case fiveHour
+        case weekly
+
+        var id: String { rawValue }
+    }
+
+    enum CursorSummaryMetric: String, CaseIterable, Codable, Identifiable {
+        case total
+        case auto
+        case api
+
+        var id: String { rawValue }
+    }
+
     enum MenuBarDisplayMode: String, CaseIterable, Codable, Identifiable {
         case iconOnly
         case iconAndSummary
@@ -49,6 +106,9 @@ final class SettingsStore: ObservableObject {
         static let providerOrder = "settings.providerOrder"
         static let debugLoggingEnabled = "settings.debugLoggingEnabled"
         static let menuBarTextStyle = "settings.menuBarTextStyle"
+        static let copilotDisplayFormat = "settings.copilotDisplayFormat"
+        static let codexSummaryMetric = "settings.codexSummaryMetric"
+        static let cursorSummaryMetric = "settings.cursorSummaryMetric"
     }
 
     private let defaults: UserDefaults
@@ -97,6 +157,18 @@ final class SettingsStore: ObservableObject {
         didSet { defaults.set(menuBarTextStyle.rawValue, forKey: Keys.menuBarTextStyle) }
     }
 
+    @Published var copilotDisplayFormat: CopilotDisplayFormat {
+        didSet { defaults.set(copilotDisplayFormat.rawValue, forKey: Keys.copilotDisplayFormat) }
+    }
+
+    @Published var codexSummaryMetric: CodexSummaryMetric {
+        didSet { defaults.set(codexSummaryMetric.rawValue, forKey: Keys.codexSummaryMetric) }
+    }
+
+    @Published var cursorSummaryMetric: CursorSummaryMetric {
+        didSet { defaults.set(cursorSummaryMetric.rawValue, forKey: Keys.cursorSummaryMetric) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
 
@@ -111,8 +183,12 @@ final class SettingsStore: ObservableObject {
         providerOrder = Self.decodeProviderList(defaults.array(forKey: Keys.providerOrder)) ?? ProviderID.allCases
         debugLoggingEnabled = defaults.object(forKey: Keys.debugLoggingEnabled) as? Bool ?? false
         menuBarTextStyle = MenuBarTextStyle(rawValue: defaults.string(forKey: Keys.menuBarTextStyle) ?? "") ?? .short
+        copilotDisplayFormat = CopilotDisplayFormat(rawValue: defaults.string(forKey: Keys.copilotDisplayFormat) ?? "") ?? .fraction
+        codexSummaryMetric = CodexSummaryMetric(rawValue: defaults.string(forKey: Keys.codexSummaryMetric) ?? "") ?? .fiveHour
+        cursorSummaryMetric = CursorSummaryMetric(rawValue: defaults.string(forKey: Keys.cursorSummaryMetric) ?? "") ?? .total
 
         normalizeProviderCollections()
+        normalizeProviderDisplaySettings()
     }
 
     func isProviderEnabled(_ provider: ProviderID) -> Bool {
@@ -167,6 +243,17 @@ final class SettingsStore: ObservableObject {
         providerOrder.filter { providersShownInSummary.contains($0) && enabledProviders.contains($0) }
     }
 
+    func summarySelection(for provider: ProviderID) -> UsageMetric.SummarySelection {
+        switch provider {
+        case .codex:
+            return codexSummaryMetric.summarySelection
+        case .copilot:
+            return copilotDisplayFormat.summarySelection
+        case .cursor:
+            return cursorSummaryMetric.summarySelection
+        }
+    }
+
     private func normalizeProviderCollections() {
         enabledProviders = Self.normalized(providerOrder: enabledProviders)
         providersShownInSummary = Self.normalized(providerOrder: providersShownInSummary)
@@ -185,6 +272,24 @@ final class SettingsStore: ObservableObject {
         }
     }
 
+    private func normalizeProviderDisplaySettings() {
+        copilotDisplayFormat = Self.normalizedEnum(
+            copilotDisplayFormat,
+            rawValue: defaults.string(forKey: Keys.copilotDisplayFormat),
+            defaultValue: .fraction
+        )
+        codexSummaryMetric = Self.normalizedEnum(
+            codexSummaryMetric,
+            rawValue: defaults.string(forKey: Keys.codexSummaryMetric),
+            defaultValue: .fiveHour
+        )
+        cursorSummaryMetric = Self.normalizedEnum(
+            cursorSummaryMetric,
+            rawValue: defaults.string(forKey: Keys.cursorSummaryMetric),
+            defaultValue: .total
+        )
+    }
+
     private static func decodeProviderList(_ rawValues: [Any]?) -> [ProviderID]? {
         guard let strings = rawValues as? [String] else {
             return nil
@@ -195,5 +300,17 @@ final class SettingsStore: ObservableObject {
     private static func normalized(providerOrder: [ProviderID]) -> [ProviderID] {
         var seen = Set<ProviderID>()
         return providerOrder.filter { seen.insert($0).inserted }
+    }
+
+    private static func normalizedEnum<Value: RawRepresentable>(
+        _ currentValue: Value,
+        rawValue: String?,
+        defaultValue: Value
+    ) -> Value where Value.RawValue == String {
+        guard let rawValue else {
+            return currentValue
+        }
+
+        return Value(rawValue: rawValue) ?? defaultValue
     }
 }

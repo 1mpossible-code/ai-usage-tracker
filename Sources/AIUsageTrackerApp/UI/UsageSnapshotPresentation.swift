@@ -1,5 +1,21 @@
 import SwiftUI
 
+@MainActor
+struct UsageSnapshotDisplayOptions {
+    let summarySelection: UsageMetric.SummarySelection
+
+    static let automatic = UsageSnapshotDisplayOptions(summarySelection: .automatic)
+
+    init(summarySelection: UsageMetric.SummarySelection = .automatic) {
+        self.summarySelection = summarySelection
+    }
+
+    init(snapshot: UsageSnapshot, settings: SettingsStore) {
+        self.summarySelection = settings.summarySelection(for: snapshot.provider)
+    }
+}
+
+@MainActor
 struct UsageSnapshotPresentation {
     enum DiagnosticVisibility {
         case hidden
@@ -13,6 +29,26 @@ struct UsageSnapshotPresentation {
     }
 
     let snapshot: UsageSnapshot
+    let displayOptions: UsageSnapshotDisplayOptions
+
+    init(
+        snapshot: UsageSnapshot,
+        settings: SettingsStore? = nil,
+        displayOptions: UsageSnapshotDisplayOptions? = nil
+    ) {
+        self.snapshot = snapshot
+        if let displayOptions {
+            self.displayOptions = displayOptions
+        } else if let settings {
+            self.displayOptions = UsageSnapshotDisplayOptions(snapshot: snapshot, settings: settings)
+        } else {
+            self.displayOptions = .automatic
+        }
+    }
+
+    private var summarySelection: UsageMetric.SummarySelection {
+        displayOptions.summarySelection
+    }
 
     func summaryLine() -> SummaryLine {
         switch snapshot.status {
@@ -24,7 +60,7 @@ struct UsageSnapshotPresentation {
                 subtitle: nil
             )
         case .available:
-            let title = UsageSnapshotSummaryFormatter.providerSummaryText(for: snapshot) ?? "Usage data loaded."
+            let title = UsageSnapshotSummaryFormatter.providerSummaryText(for: snapshot, selection: summarySelection) ?? "Usage data loaded."
             return SummaryLine(title: title, subtitle: snapshot.accountLabel)
         case .unavailable:
             return SummaryLine(
@@ -89,7 +125,7 @@ struct UsageSnapshotPresentation {
         case .refreshing:
             return "Syncing"
         case .available:
-            return UsageSnapshotSummaryFormatter.statusPercentText(for: snapshot) ?? "Ready"
+            return UsageSnapshotSummaryFormatter.statusPercentText(for: snapshot, selection: summarySelection) ?? "Ready"
         case .unavailable:
             return "Unavailable"
         case .requiresAuthentication:
@@ -106,7 +142,7 @@ struct UsageSnapshotPresentation {
         case .refreshing:
             return .blue
         case .available:
-            guard let remaining = UsageSnapshotSummaryFormatter.statusRemainingPercent(for: snapshot) else { return .green }
+            guard let remaining = UsageSnapshotSummaryFormatter.statusRemainingPercent(for: snapshot, selection: summarySelection) else { return .green }
             switch remaining {
             case ..<25:
                 return .red

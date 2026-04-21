@@ -113,7 +113,7 @@ struct MenuBarContentView: View {
                 statusBadge(for: snapshot)
             }
 
-            let presentation = UsageSnapshotPresentation(snapshot: snapshot)
+            let presentation = UsageSnapshotPresentation(snapshot: snapshot, settings: appState.settings)
             if (snapshot.status == .available || snapshot.status == .refreshing) && !snapshot.metrics.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     summaryHeader(for: presentation)
@@ -140,15 +140,22 @@ struct MenuBarContentView: View {
 
     @ViewBuilder
     private func metricRow(snapshot: UsageSnapshot, metric: UsageMetric) -> some View {
-        HStack(spacing: 0) {
-            Text(metric.title.replacingOccurrences(of: " quota", with: "", options: .caseInsensitive))
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(shortMetricTitle(for: metric))
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .frame(width: 70, alignment: .leading)
+                .lineLimit(1)
+                .layoutPriority(1)
 
-            Spacer(minLength: 8)
+            let selection = UsageSnapshotSummaryFormatter.summarySelection(for: snapshot, settings: appState.settings)
+            let presentation = UsageSnapshotSummaryFormatter.metricRowPresentation(
+                for: snapshot,
+                metric: metric,
+                selection: selection
+            )
 
-            let presentation = UsageSnapshotSummaryFormatter.metricRowPresentation(for: snapshot, metric: metric)
+            Spacer(minLength: 0)
+
             if let valueText = presentation.valueText {
                 Text(valueText)
                     .font(.caption.weight(.medium).monospacedDigit())
@@ -160,14 +167,24 @@ struct MenuBarContentView: View {
                 Text("·")
                     .font(.caption)
                     .foregroundStyle(.quaternary)
-                    .padding(.horizontal, 6)
 
                 Text(timeUntilReset(resetAt))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
+        }
+    }
 
-            Spacer(minLength: 0)
+    private func shortMetricTitle(for metric: UsageMetric) -> String {
+        switch metric.id {
+        case "premium-interactions":
+            return "Premium"
+        case "cursor-auto":
+            return "Auto"
+        case "cursor-api":
+            return "API"
+        default:
+            return metric.title.replacingOccurrences(of: " quota", with: "", options: .caseInsensitive)
         }
     }
 

@@ -6,7 +6,7 @@ struct ProviderSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Text("Each provider has two separate controls: Enabled makes it active in the app, while Show in Menu Bar Summary allows that enabled provider to appear in shared menu bar summaries.")
+                Text("Enabled turns a provider on in the app. In Summary lets that enabled provider appear in shared menu bar summaries.")
                     .foregroundStyle(.secondary)
             } header: {
                 Text("How Provider Access Works")
@@ -20,7 +20,7 @@ struct ProviderSettingsView: View {
             } header: {
                 Text("Providers")
             } footer: {
-                Text("Turn on a provider to refresh it and use provider-specific views or selected-provider menu bar modes. Shared summaries only use providers whose Show in Menu Bar Summary toggle is on.")
+                Text("Turn on a provider to refresh it and use provider-specific views or selected-provider menu bar modes. Shared summaries only use providers whose In Summary toggle is on.")
             }
 
             Section {
@@ -77,7 +77,7 @@ struct ProviderSettingsView: View {
 
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
                 GridRow {
-                    settingsLabel("Use in App")
+                    settingsLabel("In App")
 
                     Toggle(isOn: bindingForEnabledProvider(provider)) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -91,29 +91,76 @@ struct ProviderSettingsView: View {
                 }
 
                 GridRow {
-                    settingsLabel("Show in Menu Bar Summary")
+                    settingsLabel("Menu Bar")
 
                     Toggle(isOn: bindingForSummaryProvider(provider)) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Include in shared summaries")
+                            Text("In Summary")
                             Text(summaryParticipationText(for: provider))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
                     .toggleStyle(.switch)
+                    .help("Include this enabled provider in shared menu bar summaries.")
                     .disabled(!isEnabled)
                 }
+
+                providerDisplayControls(for: provider)
             }
         }
         .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private func providerDisplayControls(for provider: ProviderID) -> some View {
+        switch provider {
+        case .copilot:
+            GridRow {
+                settingsLabel("Display as")
+
+                Picker("Display as", selection: bindingForCopilotDisplayFormat()) {
+                    Text("Fraction").tag(SettingsStore.CopilotDisplayFormat.fraction)
+                    Text("Percent").tag(SettingsStore.CopilotDisplayFormat.percentage)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .help("Choose how Copilot usage appears in summaries.")
+            }
+        case .codex:
+            GridRow {
+                settingsLabel("Summary metric")
+
+                Picker("Summary metric", selection: bindingForCodexSummaryMetric()) {
+                    Text("5h").tag(SettingsStore.CodexSummaryMetric.fiveHour)
+                    Text("Week").tag(SettingsStore.CodexSummaryMetric.weekly)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .help("Choose which Codex limit to emphasize in summaries.")
+            }
+        case .cursor:
+            GridRow {
+                settingsLabel("Summary metric")
+
+                Picker("Summary metric", selection: bindingForCursorSummaryMetric()) {
+                    Text("Total").tag(SettingsStore.CursorSummaryMetric.total)
+                    Text("Auto").tag(SettingsStore.CursorSummaryMetric.auto)
+                    Text("API").tag(SettingsStore.CursorSummaryMetric.api)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .help("Choose which Cursor limit to emphasize in summaries.")
+            }
+        }
     }
 
     private func settingsLabel(_ title: String) -> some View {
         Text(title)
             .font(.caption)
             .foregroundStyle(.secondary)
-            .frame(width: 150, alignment: .leading)
+            .frame(minWidth: 84, idealWidth: 96, maxWidth: 110, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func providerAvailabilityText(for provider: ProviderID) -> String {
@@ -131,7 +178,7 @@ struct ProviderSettingsView: View {
     @ViewBuilder
     private func providerStatusLine(for provider: ProviderID) -> some View {
         let snapshot = appState.usageStore.snapshot(for: provider) ?? appState.usageStore.placeholderSnapshot(for: provider)
-        let presentation = UsageSnapshotPresentation(snapshot: snapshot)
+        let presentation = UsageSnapshotPresentation(snapshot: snapshot, settings: appState.settings)
         let summary = presentation.summaryLine()
 
         VStack(alignment: .leading, spacing: 2) {
@@ -171,6 +218,27 @@ struct ProviderSettingsView: View {
         Binding(
             get: { appState.settings.isProviderShownInSummary(provider) },
             set: { appState.settings.setProvider(provider, shownInSummary: $0) }
+        )
+    }
+
+    private func bindingForCopilotDisplayFormat() -> Binding<SettingsStore.CopilotDisplayFormat> {
+        Binding(
+            get: { appState.settings.copilotDisplayFormat },
+            set: { appState.settings.copilotDisplayFormat = $0 }
+        )
+    }
+
+    private func bindingForCodexSummaryMetric() -> Binding<SettingsStore.CodexSummaryMetric> {
+        Binding(
+            get: { appState.settings.codexSummaryMetric },
+            set: { appState.settings.codexSummaryMetric = $0 }
+        )
+    }
+
+    private func bindingForCursorSummaryMetric() -> Binding<SettingsStore.CursorSummaryMetric> {
+        Binding(
+            get: { appState.settings.cursorSummaryMetric },
+            set: { appState.settings.cursorSummaryMetric = $0 }
         )
     }
 }

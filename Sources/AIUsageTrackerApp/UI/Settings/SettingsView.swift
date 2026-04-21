@@ -25,6 +25,6 @@ struct SettingsView: View {
                     Label("Advanced", systemImage: "wrench.and.screwdriver")
                 }
         }
-        .frame(minWidth: 560, minHeight: 420)
+        .frame(minWidth: 620, minHeight: 420)
     }
 }

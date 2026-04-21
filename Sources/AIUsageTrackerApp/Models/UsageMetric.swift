@@ -1,6 +1,17 @@
 import Foundation
 
 struct UsageMetric: Codable, Identifiable, Sendable {
+    enum SummarySelection: String, Codable, Sendable {
+        case automatic
+        case codexFiveHour
+        case codexWeekly
+        case copilotFraction
+        case copilotPercent
+        case cursorTotal
+        case cursorAuto
+        case cursorAPI
+    }
+
     let id: String
     let title: String
     let usedPercent: Double?

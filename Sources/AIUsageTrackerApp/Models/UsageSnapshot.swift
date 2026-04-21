@@ -2,9 +2,13 @@ import Foundation
 
 struct UsageSnapshot: Codable, Identifiable, Sendable {
     enum SummaryMetricKind: Sendable {
-        case codexQuota
-        case copilotPremiumRequests
-        case cursorTotalUsage
+        case codexFiveHour
+        case codexWeekly
+        case copilotFraction
+        case copilotPercent
+        case cursorTotal
+        case cursorAuto
+        case cursorAPI
         case generic
     }
 

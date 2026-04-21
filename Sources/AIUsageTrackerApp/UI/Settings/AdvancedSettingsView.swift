@@ -41,12 +41,12 @@ struct AdvancedSettingsView: View {
                                 .foregroundStyle(statusColor(for: snapshot))
                         }
 
-                        Text(ProviderSnapshotText.summary(for: snapshot))
+                        Text(ProviderSnapshotText.summary(for: snapshot, settings: appState.settings))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        if let diagnostic = ProviderSnapshotText.diagnostic(for: snapshot, visibility: .detailed) {
+                        if let diagnostic = ProviderSnapshotText.diagnostic(for: snapshot, visibility: .detailed, settings: appState.settings) {
                             VStack(alignment: .leading, spacing: 4) {
                                 if snapshot.status == .available, snapshot.provider == .codex {
                                     Text("Detailed diagnostics")

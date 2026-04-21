@@ -189,13 +189,24 @@ final class AppState: ObservableObject {
     }
 
     private func menuBarText(for snapshot: UsageSnapshot) -> String {
+        let displayOptions = UsageSnapshotDisplayOptions(snapshot: snapshot, settings: settings)
+
         switch settings.menuBarTextStyle {
         case .minimal:
-            return UsageSnapshotSummaryFormatter.minimalMenuBarText(for: snapshot) ?? "--"
+            return UsageSnapshotSummaryFormatter.minimalMenuBarText(
+                for: snapshot,
+                selection: displayOptions.summarySelection
+            ) ?? "--"
         case .short:
-            return UsageSnapshotSummaryFormatter.compactMenuBarText(for: snapshot) ?? "\(snapshot.provider.compactLabel) --"
+            return UsageSnapshotSummaryFormatter.compactMenuBarText(
+                for: snapshot,
+                selection: displayOptions.summarySelection
+            ) ?? "\(snapshot.provider.compactLabel) --"
         case .full:
-            return UsageSnapshotSummaryFormatter.fullMenuBarText(for: snapshot) ?? "\(snapshot.provider.displayName) --"
+            return UsageSnapshotSummaryFormatter.fullMenuBarText(
+                for: snapshot,
+                selection: displayOptions.summarySelection
+            ) ?? "\(snapshot.provider.displayName) --"
         }
     }
 
