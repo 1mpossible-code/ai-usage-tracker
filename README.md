@@ -11,7 +11,8 @@ This repo currently contains:
 - Settings window
 - configurable menu bar display modes
 - **live Codex integration** via local Codex CLI/auth discovery and app-server RPC
-- mock Cursor and GitHub Copilot providers
+- live Copilot integration via `copilot_quota.sh`
+- live Cursor integration via `cursor_quota.sh`
 - normalized provider models and refresh pipeline
 
 ## Requirements
@@ -23,7 +24,7 @@ This repo currently contains:
 - `Sources/AIUsageTrackerApp/AIUsageTrackerApp.swift` — app entry
 - `Sources/AIUsageTrackerApp/Core/` — app state, settings, refresh, store
 - `Sources/AIUsageTrackerApp/Models/` — normalized usage models
-- `Sources/AIUsageTrackerApp/Providers/` — live Codex provider + mock Cursor/Copilot adapters
+- `Sources/AIUsageTrackerApp/Providers/` — live Codex/Copilot/Cursor providers
 - `Sources/AIUsageTrackerApp/UI/` — menu bar + settings UI
 - `Sources/AIUsageTrackerApp/Preview/MockData.swift` — sample usage data
 - `SPEC.md` — product and technical spec
@@ -73,13 +74,14 @@ Current Codex support prefers structured local Codex RPC and falls back to CLI s
 On this machine, the Codex app-server is returning structured quota data, including a 5-hour window and weekly window.
 
 ## Next steps
-1. Add Cursor authenticated usage fetch
-2. Add Copilot auth + usage integration
-3. Add launch-at-login and notifications
-4. Polish menu bar visuals to more closely match the target design
-5. Add tests around Codex RPC parsing/mapping
+1. Add launch-at-login and notifications
+2. Polish menu bar visuals to more closely match the target design
+3. Add tests around Codex/Copilot/Cursor parsing and script integration
+4. Add secure cookie/token storage UX for Cursor
 
 ## Notes
-- Codex is live via app-server RPC with CLI fallback; Cursor and Copilot are still mocked
+- Codex is live via app-server RPC with CLI fallback
+- Copilot is live via `copilot_quota.sh`
+- Cursor is live via `cursor_quota.sh`
 - Preferences are persisted with `UserDefaults`
 - Provider auth/token storage should use Keychain once real integrations are added

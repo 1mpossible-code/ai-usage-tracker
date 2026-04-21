@@ -159,10 +159,10 @@ final class UsageStore: ObservableObject {
         switch provider {
         case .codex:
             return CodexProvider.defaultDashboardURL
-        case .copilot, .cursor:
-            // Mock providers intentionally continue to source preview/store
-            // URLs from MockData until live integrations exist.
-            return MockData.dashboardURL(for: provider)
+        case .copilot:
+            return CopilotProvider.defaultDashboardURL
+        case .cursor:
+            return CursorProvider.defaultDashboardURL
         }
     }
 }

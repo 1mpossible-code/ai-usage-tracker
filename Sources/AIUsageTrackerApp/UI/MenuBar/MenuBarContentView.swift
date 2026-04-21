@@ -113,7 +113,7 @@ struct MenuBarContentView: View {
             if (snapshot.status == .available || snapshot.status == .refreshing) && !snapshot.metrics.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(snapshot.metrics) { metric in
-                        metricRow(metric: metric)
+                        metricRow(snapshot: snapshot, metric: metric)
                     }
                 }
                 .padding(.leading, 20)
@@ -147,7 +147,7 @@ struct MenuBarContentView: View {
     }
 
     @ViewBuilder
-    private func metricRow(metric: UsageMetric) -> some View {
+    private func metricRow(snapshot: UsageSnapshot, metric: UsageMetric) -> some View {
         HStack(spacing: 0) {
             Text(metric.title.replacingOccurrences(of: " quota", with: "", options: .caseInsensitive))
                 .font(.caption)
@@ -156,7 +156,12 @@ struct MenuBarContentView: View {
 
             Spacer(minLength: 8)
 
-            if let remaining = metric.remainingPercent {
+            if let copilotCount = copilotCountLabel(snapshot: snapshot, metric: metric) {
+                Text(copilotCount)
+                    .font(.caption.weight(.medium).monospacedDigit())
+                    .foregroundStyle(.primary)
+                    .frame(width: 58, alignment: .trailing)
+            } else if let remaining = metric.remainingPercent {
                 Text("\(Int(remaining.rounded()))%")
                     .font(.caption.weight(.medium).monospacedDigit())
                     .foregroundStyle(colorForPercent(remaining))
@@ -251,6 +256,23 @@ struct MenuBarContentView: View {
         } else {
             return "\(minutes)m"
         }
+    }
+
+    private func copilotCountLabel(snapshot: UsageSnapshot, metric: UsageMetric) -> String? {
+        guard snapshot.provider == .copilot else { return nil }
+        guard metric.id == "premium-interactions" || metric.title.lowercased().contains("premium") else { return nil }
+        guard let detail = metric.detailText else { return nil }
+
+        let pattern = #"(\d+)\s+of\s+(\d+)"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+        let range = NSRange(detail.startIndex..., in: detail)
+        guard let match = regex.firstMatch(in: detail, range: range),
+              let firstRange = Range(match.range(at: 1), in: detail),
+              let secondRange = Range(match.range(at: 2), in: detail) else {
+            return nil
+        }
+
+        return "\(detail[firstRange])/\(detail[secondRange])"
     }
 
     private func iconName(for provider: ProviderID) -> String {
